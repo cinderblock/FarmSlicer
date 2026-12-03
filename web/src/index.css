@@ -1330,33 +1330,16 @@ a.card:hover {
   flex-wrap: wrap;
 }
 
-/* Object panel (bottom right of the viewer, clear of the toolbars): the
-   models, their parts and settings. */
+/* Object inspector lives beside the plate, not on top of it. */
 .object-panel {
-  position: absolute;
-  bottom: 0.5rem;
-  right: 0.5rem;
-  z-index: 2;
-  width: 17rem;
-  max-height: calc(100% - 10rem);
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.4rem 0.5rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  gap: 0.75rem;
   font-size: 0.8rem;
 }
 
-.object-panel.collapsed {
-  width: auto;
-}
-
-.object-panel-toggle {
-  align-self: flex-start;
-}
+.object-panel-heading { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1rem; }
+.object-panel-heading span { font-size: 0.75rem; color: var(--text-dim); font-weight: 400; }
 
 .object-list,
 .volume-list {
@@ -1366,6 +1349,14 @@ a.card:hover {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+}
+
+/* Keep model settings reachable even when a plate has many objects. */
+.object-list {
+  max-height: 9rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: none;
 }
 
 .object-list li,
@@ -1466,27 +1457,70 @@ a.card:hover {
   min-width: 0;
 }
 
+.object-settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  background: var(--bg-card);
+  border-radius: 4px;
+}
+
+.object-settings-heading,
+.object-setting-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.object-settings-heading > div { flex: 1; min-width: 0; }
+.object-settings-title { color: var(--text); font-weight: 600; font-size: 0.9rem; }
+.object-settings-scope { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+.object-settings-count, .object-setting-category { color: var(--text-dim); font-size: 0.75rem; white-space: nowrap; }
+.object-settings-empty { margin: 0; color: var(--text-dim); font-size: 0.78rem; }
+
+.object-settings-browser { display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; }
+.object-settings-search input { width: 100%; min-width: 0; }
+.object-settings-filter { display: flex; align-items: center; gap: 0.4rem; color: var(--text-dim); }
+.object-settings-group { border-top: 1px solid var(--border); }
+.object-settings-group > summary { display: flex; align-items: center; gap: 0.35rem; cursor: pointer; padding: 0.55rem 0; font-weight: 600; list-style: none; }
+.object-settings-group > summary::before { content: "▸"; color: var(--text-dim); }
+.object-settings-group[open] > summary::before { content: "▾"; }
+.object-settings-group > summary span { margin-left: auto; font-size: 0.72rem; color: var(--text-dim); font-weight: 400; }
+.object-settings-group .object-settings { padding: 0.2rem 0 0.7rem; }
+.object-setting-overridden { border-left: 2px solid var(--accent); padding-left: 0.4rem; }
+.object-setting-reset { color: var(--accent); }
+
 .object-settings {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.5rem;
 }
 
 .object-setting {
   display: flex;
-  align-items: center;
-  gap: 0.3rem;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
-.object-setting > span:first-child {
+.object-setting-heading > label {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--text);
 }
 
-.object-setting input[type="text"],
+.object-setting-reset { flex: none; }
+.object-setting-control { display: flex; align-items: center; gap: 0.5rem; }
+.object-setting-control select,
+.object-setting-control input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.8rem;
+  margin: 0;
+}
+
 .object-number {
   width: 4.2rem;
   padding: 0.15rem 0.3rem;
@@ -1652,7 +1686,7 @@ a.card:hover {
 /* Slice page layout */
 .slice-layout {
   display: grid;
-  grid-template-columns: 1fr 300px;
+  grid-template-columns: 290px minmax(0, 1fr) 300px;
   /* One row the height of the window: the viewer fits on screen (its
      placement panel sits at the bottom) and the settings scroll. */
   grid-template-rows: minmax(0, 1fr);
@@ -1662,6 +1696,19 @@ a.card:hover {
   /* A short window scrolls the page rather than crushing the viewer. */
   min-height: 480px;
 }
+
+.object-sidebar {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.object-sidebar h3 { margin: 0 0 0.75rem; }
 
 .viewer-panel {
   min-height: 0;
@@ -1859,10 +1906,14 @@ a.card:hover {
 @media (max-width: 1000px) {
   .slice-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(400px, 65vh) auto;
+    grid-template-rows: minmax(400px, 65vh) auto auto;
     height: auto;
     min-height: 0;
   }
+
+  .viewer-panel { order: 0; }
+  .object-sidebar { order: 1; overflow-y: visible; }
+  .settings-panel { order: 2; }
 
   .settings-panel {
     overflow-y: visible;
@@ -1871,7 +1922,7 @@ a.card:hover {
   /* The last slice's preview stacks its panels under the view
      (.gcode-preview below), taller than the plate's row: the row grows. */
   .slice-layout:has(.slice-result-preview) {
-    grid-template-rows: auto auto;
+    grid-template-rows: auto auto auto;
   }
 
   .slice-result {
@@ -1887,7 +1938,7 @@ a.card:hover {
    it), leaving a strip to scroll the page by: the canvas takes every swipe. */
 @media (max-width: 800px) {
   .slice-layout {
-    grid-template-rows: minmax(360px, 75svh) auto;
+    grid-template-rows: minmax(360px, 75svh) auto auto;
   }
 }
 
