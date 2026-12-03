@@ -330,6 +330,7 @@ export default function SlicePage() {
   // `browser`: this browser slices it (the live view is the engine's).
   const [sliced, setSliced] = useState<{ jobId: string; gcode?: Uint8Array; browser?: boolean } | null>(null);
   const [view, setView] = useState<"prepare" | "preview">("prepare");
+  const [objectPanelTarget, setObjectPanelTarget] = useState<HTMLElement | null>(null);
   // The slices this browser remembers (sliceCache.ts), and the one the
   // slice on screen is compared with.
   const sliceEntries = useSliceHistory();
@@ -1322,6 +1323,10 @@ export default function SlicePage() {
     // Saved as a draft: edits here don't keep an update from loading.
     <div className="page slice-page" data-autosave>
       <div className="slice-layout">
+        <aside className="object-sidebar" aria-label="Objects and model settings">
+          <h3>Objects</h3>
+          <div ref={setObjectPanelTarget} />
+        </aside>
         <div className="viewer-panel">
           <div className="view-tabs segmented" role="tablist">
             <button role="tab" aria-selected={view === "prepare"} className={view === "prepare" ? "active" : ""} onClick={() => setView("prepare")}>
@@ -1341,6 +1346,8 @@ export default function SlicePage() {
           {/* The plate stays mounted under the preview: its parts survive. */}
           <div className="view-pane" hidden={view !== "prepare"}>
             <ModelViewer
+              objectPanelTarget={objectPanelTarget}
+              objectSettingDefaults={{ ...resolvedConfig, ...jobOverrides }}
               bed={bed}
               onPlateChange={handlePlateChange}
               initial={initialPlate}
