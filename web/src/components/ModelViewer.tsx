@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect, useMemo, type SetStateAction } from "react";
+import { createPortal } from "react-dom";
 import { Canvas, useFrame, useThree, type RootState, type ThreeEvent } from "@react-three/fiber";
 import { Line, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -451,6 +452,8 @@ export default function ModelViewer({
   filamentCount = 1,
   onPalette,
   heightMarks = [],
+  objectPanelTarget,
+  objectSettingDefaults,
 }: {
   /** The selected printer's bed; a 256 mm bed until there is one. */
   bed?: BedShape | null;
@@ -472,6 +475,8 @@ export default function ModelViewer({
   onPalette?: (colors: string[]) => void;
   /** Heights (mm) to show across the bed: the job's changes by height (`plate`: only on that one, 1-based). */
   heightMarks?: { z: number; color: string; plate?: number }[];
+  objectPanelTarget?: HTMLElement | null;
+  objectSettingDefaults?: Record<string, string>;
 }) {
   // Every part on every plate (`Part.plate`); the view shows the active one.
   const [parts, setParts] = useState<Part[]>([]);
@@ -1984,7 +1989,8 @@ export default function ModelViewer({
         </div>
       )}
 
-      <ObjectPanel
+      {objectPanelTarget && createPortal(<ObjectPanel
+        settingDefaults={objectSettingDefaults ?? {}}
         models={modelsOnPlates}
         selected={selected?.shape ?? null}
         volumeId={volumeId}
@@ -1995,7 +2001,7 @@ export default function ModelViewer({
         onEdit={editShape}
         onSplit={splitModel}
         onMerge={mergeModels}
-      />
+      />, objectPanelTarget)}
 
       <Canvas
         camera={{ position: [0, -330, 260], up: [0, 0, 1], fov: 45, near: 1, far: 5000 }}

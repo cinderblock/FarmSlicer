@@ -3,7 +3,7 @@
 // volumes, support enforcers and blockers) with theirs. Edits go through
 // `onEdit`, which makes a new model (undoable) for every copy.
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import settingsSchema from "../../data/settings-schema.json";
 import type { SettingDef } from "../SettingInput";
 import { makeVolume, objectBounds, VOLUME_SUBTYPE, type ModelObject, type Volume, type VolumeType } from "../../model/document";
@@ -11,6 +11,7 @@ import { meshBounds, multiply, translation, scaling, type Mat4 } from "../../mod
 import { PRIMITIVES, primitive, type Primitive } from "../../model/primitives";
 import { pieceCount, splitToParts } from "../../model/ops";
 import { filamentColor, type PartShape } from "./part";
+import { settingText, withSettingOverride } from "./objectSettings";
 
 const schema = settingsSchema as SettingDef[];
 
@@ -44,6 +45,7 @@ export interface ObjectPanelProps {
   volumeId: string | null;
   colors: string[];
   filamentCount: number;
+  settingDefaults: Record<string, string>;
   onSelect: (shape: PartShape) => void;
   onSelectVolume: (id: string | null) => void;
   onEdit: (shape: PartShape, label: string, change: (o: ModelObject) => ModelObject) => void;
@@ -83,85 +85,66 @@ function FilamentPick({
   );
 }
 
-/** Profile settings of a model or a volume: the set ones, and adding another. */
-function SettingsList({
-  settings,
-  onChange,
-}: {
+/** Browse object-eligible settings without creating overrides until edited. */
+function SettingsList({ settings, inherited, onChange, scope }: {
   settings: Record<string, string>;
+  inherited: Record<string, string>;
   onChange: (next: Record<string, string>, label: string) => void;
+  scope: string;
 }) {
-  const [adding, setAdding] = useState("");
-  const set = Object.entries(settings);
+  const [query, setQuery] = useState("");
+  const [modifiedOnly, setModifiedOnly] = useState(false);
+  const id = useId();
+  const categories = ["Quality", "Walls", "Infill", "Speed", "Support", "Adhesion"];
+  const update = (key: string, value: string | undefined, label: string) => {
+    onChange(withSettingOverride(settings, key, value), `${value === undefined ? "Unset" : "Set"} ${label}`);
+  };
+  const visible = OBJECT_SETTINGS.filter((s) => (!modifiedOnly || s.key in settings) &&
+    `${s.label} ${s.key} ${s.category}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const unknown = Object.keys(settings).filter((key) => !OBJECT_SETTINGS.some((s) => s.key === key) &&
+    key.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <div className="object-settings">
-      {set.map(([key, value]) => {
-        const def = schema.find((s) => s.key === key);
-        return (
-          <div className="object-setting" key={key}>
-            <span title={key}>{def?.label ?? key}</span>
-            {def?.type === "bool" ? (
-              <input
-                type="checkbox"
-                checked={value === "1"}
-                onChange={(e) => onChange({ ...settings, [key]: e.target.checked ? "1" : "0" }, `Set ${def.label}`)}
-              />
-            ) : def?.type === "enum" ? (
-              <select value={value} onChange={(e) => onChange({ ...settings, [key]: e.target.value }, `Set ${def.label}`)}>
-                {(def.options ?? []).map((o) => (
-                  <option key={o} value={o}>
-                    {o}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                type="text"
-                defaultValue={value}
-                onBlur={(e) => e.target.value !== value && onChange({ ...settings, [key]: e.target.value }, `Set ${def?.label ?? key}`)}
-                onKeyDown={(e) => {
-                  e.stopPropagation();
-                  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                }}
-              />
-            )}
-            {def?.unit && <span className="placement-unit">{def.unit}</span>}
-            <button
-              className="btn-sm btn-ghost"
-              title="Use the job's setting"
-              onClick={() => {
-                const next = { ...settings };
-                delete next[key];
-                onChange(next, `Unset ${def?.label ?? key}`);
-              }}
-            >
-              ×
-            </button>
+    <div className="object-settings-browser">
+      <label className="object-settings-search">
+        <input type="search" placeholder="Search settings" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={`Search settings for ${scope}`} />
+      </label>
+      <label className="object-settings-filter"><input type="checkbox" checked={modifiedOnly} onChange={(e) => setModifiedOnly(e.target.checked)} /> Overrides only</label>
+      <p className="object-settings-empty">Changes apply only to this {scope.startsWith("modifier ") ? "modifier" : "model"}. Unchanged settings inherit from {scope.startsWith("modifier ") ? "the model and job" : "the job"}.</p>
+      {categories.map((category) => {
+        const defs = visible.filter((s) => s.category === category);
+        if (!defs.length) return null;
+        const count = defs.filter((s) => s.key in settings).length;
+        return <details className="object-settings-group" key={category} open={query.trim() ? true : undefined}>
+          <summary>{category}<span>{count ? `${count} overridden` : `${defs.length} settings`}</span></summary>
+          <div className="object-settings">
+            {defs.map((def) => {
+              const overridden = Object.prototype.hasOwnProperty.call(settings, def.key);
+              const inheritedValue = settingText(inherited[def.key]);
+              const value = overridden ? settings[def.key] : inheritedValue;
+              const inputId = `${id}-${def.key}`;
+              const label = def.label;
+              return <div className={`object-setting${overridden ? " object-setting-overridden" : ""}`} key={def.key}>
+                <div className="object-setting-heading">
+                  <label htmlFor={inputId}>{label}{def.unit ? ` (${def.unit})` : ""}</label>
+                  {overridden ? <button type="button" className="btn-sm btn-ghost object-setting-reset" aria-label={`Remove ${label} override from ${scope}`} title="Use inherited setting" onClick={() => update(def.key, undefined, label)}>Reset</button> : <span className="object-setting-category">Inherited</span>}
+                </div>
+                <div className="object-setting-control">
+                  {def.type === "bool" ? <select id={inputId} value={value === "true" ? "1" : value === "false" ? "0" : value} onChange={(e) => update(def.key, e.target.value, label)}>
+                    <option value="" disabled>Not available</option><option value="1">On</option><option value="0">Off</option>
+                  </select> : def.type === "enum" ? <select id={inputId} value={value} onChange={(e) => update(def.key, e.target.value, label)}>
+                    {(!value || !def.options?.includes(value)) && <option value={value} disabled>{value || "Not available"}</option>}
+                    {def.options?.map((option) => <option key={option} value={option}>{option}</option>)}
+                  </select> : <input id={inputId} type="text" key={`${def.key}:${value}`} defaultValue={value} placeholder="Not available" onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") e.currentTarget.blur(); }} onBlur={(e) => { if (e.target.value !== value && e.target.value.trim()) update(def.key, e.target.value.trim(), label); }} />}
+                </div>
+              </div>;
+            })}
           </div>
-        );
+        </details>;
       })}
-      <select
-        value={adding}
-        aria-label="Add a setting"
-        onChange={(e) => {
-          const def = OBJECT_SETTINGS.find((s) => s.key === e.target.value);
-          setAdding("");
-          if (!def) return;
-          const start = def.type === "bool" ? "1" : def.type === "enum" ? (def.options?.[0] ?? "") : String(def.min ?? 0);
-          onChange({ ...settings, [def.key]: start }, `Set ${def.label}`);
-        }}
-      >
-        <option value="">+ Setting…</option>
-        {[...new Set(OBJECT_SETTINGS.map((s) => s.category))].map((cat) => (
-          <optgroup key={cat} label={cat}>
-            {OBJECT_SETTINGS.filter((s) => s.category === cat && !(s.key in settings)).map((s) => (
-              <option key={s.key} value={s.key}>
-                {s.label}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
+      {unknown.length > 0 && <details className="object-settings-group"><summary>Other overrides <span>{unknown.length}</span></summary><div className="object-settings">
+        {unknown.map((key) => <div className="object-setting" key={key}><div className="object-setting-heading"><label htmlFor={`${id}-${key}`}>{key}</label><button type="button" className="btn-sm btn-ghost" aria-label={`Remove ${key} override from ${scope}`} onClick={() => update(key, undefined, key)}>Reset</button></div><input id={`${id}-${key}`} type="text" key={`${key}:${settings[key]}`} defaultValue={settings[key]} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") e.currentTarget.blur(); }} onBlur={(e) => { if (e.target.value !== settings[key]) update(key, e.target.value, key); }} /></div>)}
+      </div></details>}
+      {!visible.length && !unknown.length && <p className="object-settings-empty">No matching settings.</p>}
     </div>
   );
 }
@@ -205,9 +188,7 @@ function volumeBox(v: Volume) {
 }
 
 export default function ObjectPanel(props: ObjectPanelProps) {
-  const { models, selected, volumeId, colors, filamentCount, onSelect, onSelectVolume, onEdit, onSplit, onMerge } = props;
-  // Open on wide screens; on phones it would cover the plate until asked for.
-  const [open, setOpen] = useState(() => !window.matchMedia("(max-width: 800px)").matches);
+  const { models, selected, volumeId, colors, filamentCount, settingDefaults, onSelect, onSelectVolume, onEdit, onSplit, onMerge } = props;
   const [addType, setAddType] = useState<VolumeType>("modifier");
   const [addShape, setAddShape] = useState<Primitive>("box");
   const object = selected?.object ?? null;
@@ -218,15 +199,13 @@ export default function ObjectPanel(props: ObjectPanelProps) {
   const partCount = useMemo(() => object?.volumes.filter((v) => v.type === "part").length ?? 0, [object]);
   const pieces = useMemo(() => (object ? pieceCount(object) : 0), [object]);
 
-  if (models.length === 0) return null;
   return (
-    <div className={`object-panel ${open ? "" : "collapsed"}`}>
-      <button className="object-panel-toggle btn-sm btn-ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {open ? "Objects ▾" : `Objects (${models.length}) ▸`}
-      </button>
-      {open && (
+    <div className="object-panel">
+      {models.length > 0 && <div className="object-panel-heading"><span>{models.length} {models.length === 1 ? "model" : "models"}</span></div>}
+      {models.length === 0 && <p className="object-settings-empty">Add a model to edit its settings here.</p>}
+      {models.length > 0 && (
         <>
-          <ul className="object-list">
+          <ul className="object-list" aria-label="Models on the plate" tabIndex={0}>
             {models.map(({ shape, copies }) => (
               <li key={shape.object.id} className={shape === selected ? "selected" : ""}>
                 <button className="object-name" onClick={() => onSelect(shape)} title={shape.name}>
@@ -244,8 +223,22 @@ export default function ObjectPanel(props: ObjectPanelProps) {
             ))}
           </ul>
 
+          {!object && <p className="object-settings-empty">Select a model to edit its settings.</p>}
+
           {object && (
             <div className="object-detail">
+              <section className="object-settings-section" aria-label={`Settings for ${object.name}`}>
+                <div className="object-settings-heading">
+                  <div>
+                    <div className="object-settings-title">Model settings</div>
+                    <div className="object-settings-scope" title={object.name}>{object.name}</div>
+                  </div>
+                  <span className="object-settings-count">
+                    {Object.keys(object.settings).length} {Object.keys(object.settings).length === 1 ? "override" : "overrides"}
+                  </span>
+                </div>
+                <SettingsList scope={`model ${object.name}`} settings={object.settings} inherited={settingDefaults} onChange={(settings, label) => edit(label, (o) => ({ ...o, settings }))} />
+              </section>
               <label className="object-rename">
                 <span>Name</span>
                 <input
@@ -415,17 +408,14 @@ export default function ObjectPanel(props: ObjectPanelProps) {
                     );
                   })()}
                   {volume.type === "modifier" && (
-                    <SettingsList settings={volume.settings} onChange={(settings, label) => editVolume(label, (v) => ({ ...v, settings }))} />
+                    <section className="object-settings-section" aria-label={`Settings for modifier ${volume.name}`}>
+                      <div className="object-settings-title">Modifier settings</div>
+                      <SettingsList scope={`modifier ${volume.name}`} settings={volume.settings} inherited={{ ...settingDefaults, ...object.settings }} onChange={(settings, label) => editVolume(label, (v) => ({ ...v, settings }))} />
+                    </section>
                   )}
                 </div>
               )}
 
-              {!volume && (
-                <>
-                  <div className="object-section-title">Settings for this model</div>
-                  <SettingsList settings={object.settings} onChange={(settings, label) => edit(label, (o) => ({ ...o, settings }))} />
-                </>
-              )}
             </div>
           )}
         </>
