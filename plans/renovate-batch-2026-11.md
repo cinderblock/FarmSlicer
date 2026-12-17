@@ -47,8 +47,10 @@ merge; the user ships by editing ops `pin.json`, so merging ships nothing anyway
   (`Cannot read properties of undefined (reading 'Cjs')`): typescript-eslint
   8.72 peers `typescript >=4.8.4 <6.1.0`, and TS 7 has no JS compiler API.
   Tried `@typescript/typescript6` beside TS 7: any TS 6 package at the root
-  links its own `tsc` bin over TS 7's (`tsc --version` gave 6.0.3). Left out.
-- Lint already fails on master (15 problems, 14 errors); it isn't in CI.
+  links its own `tsc` bin over TS 7's (`tsc --version` gave 6.0.3). Left out
+  then; done since, with oxlint in ESLint's place (`plans/oxlint.md`).
+- Lint already failed on master (15 problems, 14 errors) and wasn't in CI
+  (both fixed since, `plans/oxlint.md`).
 - Ubuntu 26.04 (#23): default GCC 15 compiles C as C23. OrcaSlicer's deps
   superbuild builds GMP 6.2.1, whose configure fails under C23: with gcc 13
   and `CFLAGS=-std=gnu2x`, `configure: error: could not find a working
