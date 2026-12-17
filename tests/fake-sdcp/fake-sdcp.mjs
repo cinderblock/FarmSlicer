@@ -25,7 +25,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createSocket } from "node:dgram";
 import { createServer } from "node:http";
-import { parseMultipart, wsAccept } from "../fake-lib.mjs";
+import { closer, parseMultipart, wsAccept } from "../fake-lib.mjs";
 
 const KNOWN = new Set([0, 1, 128, 129, 130, 131, 386, 403]);
 const START_KEYS = ["Calibration_switch", "Filename", "PrintPlatformType", "StartLayer", "Tlp_Switch"];
@@ -263,6 +263,7 @@ export async function startFakeSdcp({ printSeconds = 6, host = "127.0.0.1", wsPo
     await new Promise((resolve) => udp.bind(discoveryPort, resolve));
   }
 
+  const closeServers = [ws, http, video].map((server) => closer(server));
   const listen = (server, port) => new Promise((resolve) => server.listen(port, host, resolve));
   await Promise.all([listen(ws, wsPort), listen(http, httpPort), listen(video, videoPort)]);
   const ports = { ws: ws.address().port, http: http.address().port, video: video.address().port };
@@ -281,8 +282,7 @@ export async function startFakeSdcp({ printSeconds = 6, host = "127.0.0.1", wsPo
       clearInterval(timer);
       udp?.close();
       for (const c of clients) c.close();
-      await Promise.all([ws, http, video].map((s) => new Promise((resolve) => s.close(resolve))));
-      for (const s of [ws, http, video]) s.closeAllConnections?.();
+      await Promise.all(closeServers.map((close) => close()));
     },
   };
 }

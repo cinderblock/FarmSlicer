@@ -23,7 +23,9 @@ export default function SearchSelect({
 }: SearchSelectProps) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [highlightIndex, setHighlightIndex] = useState(0);
+  // The highlighted option, in the list it was picked from: a new list
+  // starts again at the top.
+  const [highlight, setHighlight] = useState<{ in: Option[]; index: number }>({ in: [], index: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -58,9 +60,9 @@ export default function SearchSelect({
     return groups;
   }, [filtered]);
 
-  useEffect(() => {
-    setHighlightIndex(0);
-  }, [filtered]);
+  const highlightIndex = highlight.in === filtered ? highlight.index : 0;
+  const setHighlightIndex = (next: number | ((i: number) => number)) =>
+    setHighlight({ in: filtered, index: typeof next === "function" ? next(highlightIndex) : next });
 
   // Scroll highlighted item into view
   useEffect(() => {

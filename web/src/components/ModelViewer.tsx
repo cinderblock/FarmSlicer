@@ -589,7 +589,7 @@ export default function ModelViewer({
   const anchors = useRef<{ at: Map<Part, THREE.Vector2>; moved: THREE.Vector2 }>({ at: new Map(), moved: new THREE.Vector2() });
   useEffect(() => {
     anchors.current = { at: new Map(group.map((p) => [p, p.center.clone()])), moved: new THREE.Vector2() };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [groupKey, settled, parts]);
   const followGroup = useCallback(() => {
     const { at, moved } = anchors.current;
@@ -1216,7 +1216,7 @@ export default function ModelViewer({
     setNotice({
       text: left > 1 ? `Turned: ${Math.round(left)} mm² still overhangs` : "Turned so nothing overhangs",
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [selected, groupKey, supportThreshold, commit]);
 
   // Copy and paste (Ctrl+C, Ctrl+V): more copies of the selected parts, onto the plate shown.
@@ -1227,7 +1227,7 @@ export default function ModelViewer({
     setNotice({
       text: `Copied ${group.length > 1 ? `${group.length} parts` : selected.name}: Ctrl+V puts more on the plate shown`,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [selected, groupKey]);
   /** Copies of `items` in free room on the plate shown (null: no room for them all). */
   const placeCopies = useCallback(
@@ -1391,7 +1391,7 @@ export default function ModelViewer({
     const rest = parts.filter((p) => !group.includes(p));
     setPlate(rest, "Delete");
     setSelectedId(rest.filter((p) => p.plate === active).at(-1)?.id ?? null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [selected, groupKey, parts, active, setPlate, setSelectedId]);
 
   const clear = useCallback(() => {
@@ -1443,7 +1443,7 @@ export default function ModelViewer({
       setActive(next);
       setPlate([...parts], `Move to plate ${target + 1}`);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     [selected, groupKey, active, parts, shape, plateCount, setPlate],
   );
 

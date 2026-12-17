@@ -52,7 +52,7 @@ export function useGcode(source: GcodeSource, options: { cacheKey?: string; onBy
     return () => ctrl.abort();
     // The token names the file: another source object for it (its bytes,
     // kept after the download) is the same file.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [token]);
 
   if (state.token === token) return state.load;

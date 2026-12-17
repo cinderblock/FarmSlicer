@@ -413,10 +413,11 @@ function Deliveries({ webhookId }: { webhookId: string }) {
 }
 
 function UsageSection({ groups, managesIntegrations }: { groups: GroupSummary[]; managesIntegrations: boolean }) {
-  const today = new Date();
-  const first = new Date(today.getFullYear(), today.getMonth(), 1);
-  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const [from, setFrom] = useState(iso(first));
+  // From the first of this month (local), by default.
+  const [from, setFrom] = useState(() => {
+    const today = new Date();
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-01`;
+  });
   const [to, setTo] = useState("");
   const [group, setGroup] = useState(managesIntegrations ? "" : (groups[0]?.id ?? ""));
   const [client, setClient] = useState("");

@@ -20,7 +20,7 @@
 // No dependencies beyond Node 22.
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-import { parseMultipart, wsAccept } from "../fake-lib.mjs";
+import { closer, parseMultipart, wsAccept } from "../fake-lib.mjs";
 
 // What Moonraker's metadata parser would find in OrcaSlicer G-code (abridged).
 function metadataOf(path, content) {
@@ -285,6 +285,7 @@ export async function startFakeMoonraker({ port = 0, apiKey = null, printSeconds
     };
   });
 
+  const closeServer = closer(server);
   await new Promise((resolve) => server.listen(port, host, resolve));
   const actualPort = server.address().port;
   return {
@@ -300,8 +301,7 @@ export async function startFakeMoonraker({ port = 0, apiKey = null, printSeconds
     async close() {
       clearInterval(timer);
       for (const c of clients) c.close();
-      await new Promise((resolve) => server.close(resolve));
-      server.closeAllConnections?.();
+      await closeServer();
     },
   };
 }

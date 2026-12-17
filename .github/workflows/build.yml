@@ -4,8 +4,8 @@ name: Build image
 # image, push it to GHCR. That is the whole job: this repo publishes a
 # *candidate*, it does not deploy.
 #
-# Pull requests run only the fast `check` job (typecheck, unit and API e2e
-# tests, notices) so dependency PRs get a verdict in minutes; the two-hour
+# Pull requests run only the fast `check` job (lint, typecheck, unit and API
+# e2e tests, notices) so dependency PRs get a verdict in minutes; the two-hour
 # WebAssembly and image builds stay on master.
 #
 # What runs on buildhost is decided in the ops repo (OWNER/ops) by
@@ -44,11 +44,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Fast gates: frontend typecheck + build, Rust typecheck, unit tests and the
-  # API end-to-end tests. All without the C++ bridge: FARMSLICER_SKIP_CXX
-  # swaps libslic3r for a stub slicer (src/slicer.rs).
+  # Fast gates: frontend lint, typecheck + build, Rust typecheck, unit tests
+  # and the API end-to-end tests. All without the C++ bridge:
+  # FARMSLICER_SKIP_CXX swaps libslic3r for a stub slicer (src/slicer.rs).
   check:
     runs-on: ubuntu-latest
+    # Takes about 8 minutes; a hung test must not run for GitHub's 6 hours.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
 
@@ -59,6 +61,10 @@ jobs:
       - name: Frontend install
         working-directory: web
         run: bun install --frozen-lockfile
+
+      - name: Frontend lint
+        working-directory: web
+        run: bun run lint --format github
 
       - name: Frontend typecheck + build
         working-directory: web

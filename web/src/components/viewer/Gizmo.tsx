@@ -305,7 +305,7 @@ function RotateScale({ drag }: { drag: RotateDrag }) {
       pts.push(at(a, radius + 4), at(a, radius + (long ? 16 : 9)));
     }
     return pts;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [u, v, radius]);
   const arc = useMemo(() => {
     const n = Math.max(2, Math.ceil(Math.abs(angle) / THREE.MathUtils.degToRad(3)));
@@ -313,7 +313,7 @@ function RotateScale({ drag }: { drag: RotateDrag }) {
     for (let i = 0; i <= n; i++) pts.push(at((angle * i) / n, radius - 2));
     pts.push(new THREE.Vector3());
     return pts;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [u, v, radius, angle]);
   const deg = THREE.MathUtils.radToDeg(angle);
   return (
