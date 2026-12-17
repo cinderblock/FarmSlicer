@@ -240,7 +240,7 @@ digest and deploys. The old SSH `deploy.sh` skill is gone on purpose.
 - `web/src/errorReporting.ts` — automatic error reports (window errors,
   rejections, `console.error`, error boundaries, `/api` 5xx and network
   failures), batched and deduplicated, queued in localStorage until signed
-  in (`setSignedIn` from main.tsx); the console wrappers always call the
+  in (`setSignedIn` from App.tsx); the console wrappers always call the
   original first (never filter console output). Also the ring buffer of
   recent console messages that manual feedback attaches.
   `components/ErrorBoundary.tsx`, `components/FeedbackDialog.tsx` (the

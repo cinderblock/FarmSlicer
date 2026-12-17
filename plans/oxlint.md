@@ -38,7 +38,14 @@ with the same rules, and CI runs lint so it can't silently break again.
   ProfileEditor JSON draft and category, Slice lists/resolved config shown
   only while there is a machine/profile); Profiles loads through `useJson`;
   `main.tsx` → `App.tsx`, `auth.tsx` → `auth.ts` + `AuthProvider.tsx`
-  (react-refresh). Not browser-tested here (no local server on Windows).
+  (react-refresh).
+- Browser check (headless Chromium, stub server with the fixture profiles):
+  sign-in status offline and back, Profiles (lists, editor, JSON tab, save
+  and delete), Integrations' dates, the Slice page switching machines: all
+  as on master. Also fixed by it: on master a late `/api/profiles/resolve`
+  answer for the machine chosen before overwrote the current one's.
+- `components/SearchSelect.tsx` is used by no page (before this too), so
+  its change is only typechecked.
 - `--deny-warnings` in `bun run lint`: exhaustive-deps is a warning.
 - #36's first CI run hung 6 h at the end of `tests/equipment-e2e.mjs`
   ("The job has exceeded the maximum execution time of 6h0m0s"), as a

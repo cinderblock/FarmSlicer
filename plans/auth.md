@@ -23,7 +23,7 @@ other machines. Done 2026-10-12 (v1); teams/guest scoping are not implemented.
   `DELETE /api/me/api-keys/{id}`; admin `GET/POST /api/users`,
   `PUT/DELETE /api/users/{id}` (admins cannot modify the owner; the owner
   cannot be deleted; nobody can delete themselves).
-- Frontend: `web/src/auth.tsx` (context), pages `Setup`, `Login`, `Users`
+- Frontend: `web/src/auth.ts` (context), `AuthProvider.tsx`, pages `Setup`, `Login`, `Users`
   (admin), `Account` (password + API keys); the sidebar shows the user and a
   Log out button.
 
