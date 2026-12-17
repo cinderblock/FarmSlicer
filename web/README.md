@@ -10,7 +10,7 @@ bun install
 bun run dev      # Vite on :5173, proxying /api and /wasm to a server on :9337
 bun run build    # → ../dist/web
 bun test         # unit tests (test/, src/*.test.ts)
-bun run lint
+bun run lint     # oxlint (.oxlintrc.json); warnings fail it too
 ```
 
 - `src/engine/`: the browser slicing engine (the WebAssembly build of

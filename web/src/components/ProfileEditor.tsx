@@ -27,8 +27,13 @@ export default function ProfileEditor({
   const [baseConfig, setBaseConfig] = useState<Record<string, string> | null>(
     null,
   );
-  const [jsonText, setJsonText] = useState("");
-  const [jsonError, setJsonError] = useState("");
+  // The JSON tab's text while it's being edited, for the overrides it was
+  // started from: new overrides start it again from them.
+  const [draft, setDraft] = useState<{ of: Record<string, string>; text: string; error: string } | null>(null);
+  const editing = draft?.of === overrides ? draft : null;
+  const jsonText = editing?.text ?? JSON.stringify(overrides, null, 2);
+  const jsonError = editing?.error ?? "";
+  const setJsonError = (error: string) => setDraft({ of: overrides, text: jsonText, error });
 
   useEffect(() => {
     if (!baseProfile) return;
@@ -40,11 +45,6 @@ export default function ProfileEditor({
       .catch(() => setBaseConfig(null));
   }, [baseProfile]);
 
-  useEffect(() => {
-    setJsonText(JSON.stringify(overrides, null, 2));
-    setJsonError("");
-  }, [overrides]);
-
   const categories = useMemo(() => {
     const cats: string[] = [];
     for (const s of schema) {
@@ -53,11 +53,7 @@ export default function ProfileEditor({
     return cats;
   }, []);
 
-  useEffect(() => {
-    if (!activeCategory && categories.length > 0) {
-      setActiveCategory(categories[0]);
-    }
-  }, [categories, activeCategory]);
+  const category = activeCategory || categories[0] || "";
 
   const filteredSettings = useMemo(() => {
     if (search.trim()) {
@@ -68,8 +64,8 @@ export default function ProfileEditor({
           s.key.toLowerCase().includes(q),
       );
     }
-    return schema.filter((s) => s.category === activeCategory);
-  }, [search, activeCategory]);
+    return schema.filter((s) => s.category === category);
+  }, [search, category]);
 
   const groupedFiltered = useMemo(() => {
     if (!search.trim()) return null;
@@ -156,7 +152,7 @@ export default function ProfileEditor({
                 return (
                   <button
                     key={cat}
-                    className={`editor-cat-btn ${activeCategory === cat ? "active" : ""}`}
+                    className={`editor-cat-btn ${category === cat ? "active" : ""}`}
                     onClick={() => setActiveCategory(cat)}
                   >
                     {cat}
@@ -235,8 +231,7 @@ export default function ProfileEditor({
             className="json-editor"
             value={jsonText}
             onChange={(e) => {
-              setJsonText(e.target.value);
-              setJsonError("");
+              setDraft({ of: overrides, text: e.target.value, error: "" });
             }}
             rows={16}
             readOnly={readOnly}

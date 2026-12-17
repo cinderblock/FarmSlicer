@@ -1,8 +1,6 @@
 // Account state for the whole app: who is logged in, whether first-run setup
 // is needed, and helpers to log out / refresh after a 401.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
-import { forgetDevice } from "./notifications";
+import { createContext, useContext } from "react";
 
 /** Site capabilities (src/permissions.rs `Cap`). */
 export type SiteCap =
@@ -78,7 +76,7 @@ export interface AuthStatus {
   source_url?: string;
 }
 
-interface AuthContextValue {
+export interface AuthContextValue {
   /** undefined while the first status request is in flight. */
   status: AuthStatus | undefined;
   /** True if the status request itself failed (server unreachable). */
@@ -91,50 +89,7 @@ interface AuthContextValue {
   logout: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
-
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<AuthStatus | undefined>(undefined);
-  const [offline, setOffline] = useState(false);
-
-  const refresh = useCallback(async () => {
-    try {
-      const res = await fetch("/api/auth/status", { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setStatus((await res.json()) as AuthStatus);
-      setOffline(false);
-    } catch {
-      setOffline(true);
-    }
-  }, []);
-
-  const logout = useCallback(async () => {
-    // While still signed in: this device stops getting the account's notifications.
-    await forgetDevice().catch(() => {});
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-    await refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  const value = useMemo<AuthContextValue>(() => {
-    const user = status?.user ?? null;
-    const caps = new Set(user?.caps ?? []);
-    return {
-      status,
-      offline,
-      user,
-      can: (cap: SiteCap) => caps.has(cap),
-      isGuest: user?.kind === "guest",
-      refresh,
-      logout,
-    };
-  }, [status, offline, refresh, logout]);
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
@@ -154,7 +109,7 @@ export async function apiJson<T = unknown>(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();
-  let data: unknown = null;
+  let data: unknown;
   try {
     data = text ? JSON.parse(text) : null;
   } catch {

@@ -71,7 +71,7 @@ export default function JobPage() {
   const [params, setParams] = useSearchParams();
   const plateChoice = positiveParam(params.get("plate"));
   // Read once per plate: the preview opens there, then reports where it is.
-  const initialLayer = useMemo(() => positiveParam(params.get("layer")), [plateChoice]); // eslint-disable-line react-hooks/exhaustive-deps
+  const initialLayer = useMemo(() => positiveParam(params.get("layer")), [plateChoice]); // oxlint-disable-line react/exhaustive-deps
   const layerTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => clearTimeout(layerTimer.current), []);
   const onLayer = useCallback(

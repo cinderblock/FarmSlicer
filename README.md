@@ -567,6 +567,7 @@ cd web && bun install && bun run dev      # Vite dev server, proxies /api and /w
 FARMSLICER_DEV_API=http://localhost:9338 bun run dev   # …or to another server (a dev container, say)
 cd web && bun run build                    # tsc + vite → dist/web
 cd web && bun test                         # unit tests (the G-code parser, support materials, slicer warnings)
+cd web && bun run lint                     # oxlint
 ```
 
 ### Browser engine (WebAssembly)

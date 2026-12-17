@@ -55,6 +55,9 @@ Native builds mirror the Dockerfile's steps:
   command doesn't have it). CI runs it too. A test can ask for extra
   server environment with a `// e2e-env: K=V` line. Web unit tests:
   `cd web && bun test` (`web/test/`, outside `src` so `tsc -b` skips them).
+  Web lint: `bun run lint` (oxlint, `web/.oxlintrc.json`: the React
+  Compiler rules included; warnings fail it, and CI runs it). Silence a
+  finding with `// oxlint-disable-next-line react/exhaustive-deps`.
 - Windows: Visual Studio Build Tools, Strawberry Perl (MSYS perl can't build
   OpenSSL), CMake before Strawberry's `c/bin` in PATH. `build.rs` expects the
   MSVC layout (`Release/` subdirs, `.lib`), and OCCT/GMP/MPFR DLLs must be

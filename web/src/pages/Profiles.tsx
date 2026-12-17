@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useMemo } from "react";
+import { useJson } from "../api";
 import ProfileEditor from "../components/ProfileEditor";
 import PageHeader from "../components/PageHeader";
 
@@ -25,23 +26,23 @@ interface ProfileEntry {
 }
 
 type ViewMode = "browse" | "custom";
+// One empty list while loading, so memos keyed on the lists stay put.
+const NONE: never[] = [];
 
 export default function ProfilesPage() {
   const [viewMode, setViewMode] = useState<ViewMode>("browse");
 
   // -- Browse state --
-  const [models, setModels] = useState<MachineModel[]>([]);
   const [selectedVendor, setSelectedVendor] = useState("");
   const [selectedModel, setSelectedModel] = useState("");
   const [selectedNozzle, setSelectedNozzle] = useState("");
   const [browseType, setBrowseType] = useState<"process" | "filament">(
     "process",
   );
-  const [browseProfiles, setBrowseProfiles] = useState<ProfileEntry[]>([]);
   const [viewingProfile, setViewingProfile] = useState<string | null>(null);
 
   // -- Custom profiles state --
-  const [profiles, setProfiles] = useState<CustomProfile[]>([]);
+  const [profilesRev, setProfilesRev] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -51,18 +52,8 @@ export default function ProfilesPage() {
   const [error, setError] = useState("");
 
   // -- Load machine models + custom profiles --
-  const fetchProfiles = useCallback(async () => {
-    const res = await fetch("/api/custom-profiles");
-    setProfiles(await res.json());
-  }, []);
-
-  useEffect(() => {
-    fetchProfiles();
-    fetch("/api/profiles/machine-models")
-      .then((r) => r.json())
-      .then(setModels)
-      .catch(() => {});
-  }, [fetchProfiles]);
+  const profiles = useJson<CustomProfile[]>("/api/custom-profiles", profilesRev).data ?? NONE;
+  const models = useJson<MachineModel[]>("/api/profiles/machine-models").data ?? NONE;
 
   // -- Manufacturer / model / nozzle cascade --
   const vendors = useMemo(() => {
@@ -104,21 +95,13 @@ export default function ProfilesPage() {
     }
   };
 
-  // -- Fetch profiles for selected machine --
-  useEffect(() => {
-    if (!resolvedMachine) {
-      setBrowseProfiles([]);
-      return;
-    }
-    const endpoint =
-      browseType === "process"
-        ? `/api/profiles/processes?machine=${encodeURIComponent(resolvedMachine)}`
-        : `/api/profiles/filaments?machine=${encodeURIComponent(resolvedMachine)}`;
-    fetch(endpoint)
-      .then((r) => r.json())
-      .then((data: ProfileEntry[]) => setBrowseProfiles(data))
-      .catch(() => setBrowseProfiles([]));
-  }, [resolvedMachine, browseType]);
+  // -- Profiles for the selected machine --
+  const browseProfiles =
+    useJson<ProfileEntry[]>(
+      resolvedMachine
+        ? `/api/profiles/${browseType === "process" ? "processes" : "filaments"}?machine=${encodeURIComponent(resolvedMachine)}`
+        : null,
+    ).data ?? NONE;
 
   // -- Custom profile CRUD --
   const resetForm = () => {
@@ -182,7 +165,7 @@ export default function ProfilesPage() {
     }
 
     resetForm();
-    fetchProfiles();
+    setProfilesRev((r) => r + 1);
   };
 
   const handleEdit = (p: CustomProfile) => {
@@ -202,7 +185,7 @@ export default function ProfilesPage() {
 
   const handleDelete = async (id: string) => {
     await fetch(`/api/custom-profiles/${id}`, { method: "DELETE" });
-    fetchProfiles();
+    setProfilesRev((r) => r + 1);
   };
 
   const overrideCount = (raw: string): number => {

@@ -315,6 +315,9 @@ function mapPicks(
   };
 }
 
+type MachineLists = { processes: ProfileEntry[]; filaments: ProfileEntry[] };
+const NO_LISTS: MachineLists = { processes: [], filaments: [] };
+
 const getProfiles = async (kind: "processes" | "filaments", machine: string): Promise<ProfileEntry[]> => {
   const r = await fetch(`/api/profiles/${kind}?machine=${encodeURIComponent(machine)}`);
   if (!r.ok) throw new Error(`${kind} for ${machine}: HTTP ${r.status}`);
@@ -353,8 +356,8 @@ export default function SlicePage() {
   const [slicing, setSlicing] = useState(false);
   const [printers, setPrinters] = useState<Printer[]>([]);
   const [printersLoaded, setPrintersLoaded] = useState(false);
-  const [processes, setProcesses] = useState<ProfileEntry[]>([]);
-  const [filaments, setFilaments] = useState<ProfileEntry[]>([]);
+  // The last machine's profile lists (shown only while there is a machine).
+  const [machineLists, setMachineLists] = useState<MachineLists>(NO_LISTS);
   const [printerId, setPrinterId] = useState("");
   // With no printer: whether "any printer of this model and nozzle" was chosen
   // (else no particular printer).
@@ -396,7 +399,8 @@ export default function SlicePage() {
   const statuses = useJson<PrinterStatus[]>("/api/printers/status").data;
   // What the page chose by itself (for the defaults-changed report).
   const proposedPicks = useRef<{ process?: string; filament?: string }>({});
-  const [resolvedConfig, setResolvedConfig] = useState<Record<string, string> | null>(null);
+  // The last resolved profile (shown only while there is one to resolve).
+  const [loadedConfig, setLoadedConfig] = useState<Record<string, string> | null>(null);
   const [groupChoice, setGroupChoice] = useState(() => localStorage.getItem(GROUP_KEY) ?? "");
   const me = useJson<MeGroups>("/api/me").data;
   const chargeable = me?.chargeable ?? [];
@@ -550,7 +554,7 @@ export default function SlicePage() {
       stale = true;
     };
     // Once, when the page opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, []);
 
   const handlePlateChange = useCallback((state: PlateState | null) => {
@@ -788,7 +792,7 @@ export default function SlicePage() {
       stale = true;
     };
     // Load once per job; the setters and lists it reads are settled by then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [fromJob, toPrinter, printersLoaded, machineModelsLoaded, draftLoaded, loadedFrom]);
 
   const engineVariant = engineManifest ? pickVariant(engineManifest) : null;
@@ -908,6 +912,12 @@ export default function SlicePage() {
   // An AMS on any of them (no status yet: Bambu printers usually have one).
   const multiMaterial =
     targetStatuses.length > 0 ? targetStatuses.some((st) => st.ams.length > 0) : model.startsWith("Bambu Lab");
+  // The machine profile to slice with
+  const resolvedMachine = selectedPrinter
+    ? printerProfile(selectedPrinter, machineModels)
+    : (modelInfo?.variants[nozzle] ?? "");
+  const { processes, filaments } = resolvedMachine ? machineLists : NO_LISTS;
+  const resolvedConfig = resolvedMachine && process && filament ? loadedConfig : null;
   const partFilament = filaments.find((f) => f.name === filament);
   const defaultMaterials = useMemo(
     () => defaultSupportMaterials(partFilament, filaments, { multiMaterial, loaded: loadedMaterials }),
@@ -948,10 +958,6 @@ export default function SlicePage() {
     const k = Math.max(0, Math.round((z - firstLayer) / layerStep));
     return Math.round((firstLayer + k * layerStep) * 1000) / 1000;
   };
-  // The machine profile to slice with
-  const resolvedMachine = selectedPrinter
-    ? printerProfile(selectedPrinter, machineModels)
-    : (modelInfo?.variants[nozzle] ?? "");
 
   // Dual-nozzle printers: the nozzle each filament will print from, as the
   // server will decide it when the job is created (what the printers have
@@ -1027,7 +1033,7 @@ export default function SlicePage() {
     if (target.kind === "type")
       return farmSpools.filter((p) => p.printer.machine_profile === target.model && p.printer.nozzle_diameter === target.nozzle);
     return [];
-  }, [farmSpools, target.kind, printerId, model, nozzle]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [farmSpools, target.kind, printerId, model, nozzle]); // oxlint-disable-line react/exhaustive-deps
   const targetLoaded = useMemo(() => loadedSpools(targetSpools, filaments, maker), [targetSpools, filaments, maker]);
   const loadedTitle = selectedPrinter
     ? `Loaded on ${selectedPrinter.name}`
@@ -1104,19 +1110,14 @@ export default function SlicePage() {
   // Another machine: its profiles, and the picks moved onto them (the same
   // ones where it has them, else their twins; retarget.ts).
   useEffect(() => {
-    if (!resolvedMachine) {
-      setProcesses([]);
-      setFilaments([]);
-      return;
-    }
+    if (!resolvedMachine) return;
     // A slower answer for a machine chosen before must not overwrite the
     // current machine's profiles.
     let stale = false;
     Promise.all([getProfiles("processes", resolvedMachine), getProfiles("filaments", resolvedMachine)])
       .then(([procs, fils]) => {
         if (stale || !pickState.current) return;
-        setProcesses(procs);
-        setFilaments(fils);
+        setMachineLists({ processes: procs, filaments: fils });
         setListsFor(resolvedMachine);
         const { picks, spools, printerId: on, maker: by } = pickState.current;
         const next = mapPicks(picks, procs, fils, spools, on || null, by, false);
@@ -1138,19 +1139,25 @@ export default function SlicePage() {
 
   // Fetch resolved config when profile selections change
   useEffect(() => {
-    if (!resolvedMachine || !process || !filament) {
-      setResolvedConfig(null);
-      return;
-    }
+    if (!resolvedMachine || !process || !filament) return;
     const params = new URLSearchParams({
       machine: resolvedMachine,
       process,
       filament,
     });
+    // An answer for an earlier choice must not overwrite this one's.
+    let stale = false;
     fetch(`/api/profiles/resolve?${params}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => setResolvedConfig(data))
-      .catch(() => setResolvedConfig(null));
+      .then((data) => {
+        if (!stale) setLoadedConfig(data);
+      })
+      .catch(() => {
+        if (!stale) setLoadedConfig(null);
+      });
+    return () => {
+      stale = true;
+    };
   }, [resolvedMachine, process, filament]);
 
   // Fields common to both compute targets. The server resolves the profiles
@@ -1482,10 +1489,10 @@ export default function SlicePage() {
       { replace: true },
     );
     // Slicing is the effect: the URL asked for it once the page had loaded.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // oxlint-disable-next-line react/set-state-in-effect
     if (!offBed) void handleSlice();
     // Once per go; handleSlice reads the page as it is then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, [goReady]);
   const partCount = layout?.plates.reduce((n, p) => n + p.objects.length, 0) ?? 0;
   const plateCount = Math.max(1, layout?.plates.length ?? 1);
