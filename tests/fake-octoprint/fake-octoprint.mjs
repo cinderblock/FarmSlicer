@@ -22,7 +22,7 @@
 // /__fake/reconnect, /__fake/outside-print, /__fake/fail.
 // No dependencies beyond Node 22.
 import { createServer } from "node:http";
-import { parseMultipart, wsAccept } from "../fake-lib.mjs";
+import { closer, parseMultipart, wsAccept } from "../fake-lib.mjs";
 
 export async function startFakeOctoPrint({ port = 0, apiKey = "FARMSLICERTESTKEY", printSeconds = 6, host = "127.0.0.1" } = {}) {
   const files = new Map(); // path → { data, userdata, thumbnail }
@@ -300,6 +300,7 @@ export async function startFakeOctoPrint({ port = 0, apiKey = "FARMSLICERTESTKEY
     };
   });
 
+  const closeServer = closer(server);
   await new Promise((resolve) => server.listen(port, host, resolve));
   const actualPort = server.address().port;
   return {
@@ -312,8 +313,7 @@ export async function startFakeOctoPrint({ port = 0, apiKey = "FARMSLICERTESTKEY
     async close() {
       clearInterval(timer);
       for (const c of clients) c.close();
-      await new Promise((resolve) => server.close(resolve));
-      server.closeAllConnections?.();
+      await closeServer();
     },
   };
 }

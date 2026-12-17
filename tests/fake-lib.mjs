@@ -1,6 +1,7 @@
 // Helpers for the fake printers (tests/fake-*/): a minimal WebSocket server
-// (handshake, text frames, ping/pong; enough for one JSON message per frame)
-// and a multipart/form-data parser. No dependencies beyond Node 22.
+// (handshake, text frames, ping/pong; enough for one JSON message per frame),
+// a server close that always returns, and a multipart/form-data parser. No
+// dependencies beyond Node 22.
 import { createHash } from "node:crypto";
 
 const GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
@@ -75,6 +76,29 @@ export function wsAccept(req, socket) {
   socket.on("close", () => conn.onClose());
   socket.on("error", () => {});
   return conn;
+}
+
+// ---- closing a server -------------------------------------------------------------
+/**
+ * Call it when the server is made; the function it returns closes the server.
+ * `server.close()` alone waits for every connection to end, WebSockets too
+ * (`closeAllConnections` leaves those out), so one still in its handshake, or
+ * whose client never hangs up, would keep a test waiting for good. Clients
+ * get `grace` ms to leave by themselves, then their sockets are destroyed.
+ */
+export function closer(server, grace = 1000) {
+  const sockets = new Set();
+  server.on("connection", (socket) => {
+    sockets.add(socket);
+    socket.on("close", () => sockets.delete(socket));
+  });
+  return async () => {
+    const timer = setTimeout(() => {
+      for (const socket of sockets) socket.destroy();
+    }, grace);
+    await new Promise((resolve) => server.close(resolve));
+    clearTimeout(timer);
+  };
 }
 
 // ---- multipart (just enough for Moonraker's upload form) ----------------------------

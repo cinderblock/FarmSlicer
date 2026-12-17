@@ -23,6 +23,7 @@
 // finish screen), /__fake/busy, /__fake/idle.
 // No dependencies beyond Node 22.
 import { createServer } from "node:http";
+import { closer } from "../fake-lib.mjs";
 
 export async function startFakePrusaLink({ port = 0, password = "prusa-pw", printSeconds = 6, host = "127.0.0.1", nozzle = 0.4 } = {}) {
   const files = new Map(); // "usb/<path>" → Buffer; folders as null
@@ -227,6 +228,7 @@ export async function startFakePrusaLink({ port = 0, password = "prusa-pw", prin
     });
   });
 
+  const closeServer = closer(server);
   await new Promise((resolve) => server.listen(port, host, resolve));
   const actualPort = server.address().port;
   return {
@@ -244,8 +246,7 @@ export async function startFakePrusaLink({ port = 0, password = "prusa-pw", prin
     },
     async close() {
       clearInterval(timer);
-      await new Promise((resolve) => server.close(resolve));
-      server.closeAllConnections?.();
+      await closeServer();
     },
   };
 }
