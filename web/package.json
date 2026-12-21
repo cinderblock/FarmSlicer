@@ -20,7 +20,7 @@
     "react-aria-components": "^1.23.0",
     "react-dom": "^19.2.7",
     "react-router": "^8.0.0",
-    "three": "^0.187.0",
+    "three": "^0.188.0",
     "three-mesh-bvh": "^0.8.3"
   },
   "devDependencies": {
@@ -28,7 +28,7 @@
     "@types/node": "^26.0.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.0.1",
     "oxlint": "^1.98.0",
     "typescript": "~7.0.0",
