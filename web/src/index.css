@@ -2,7 +2,8 @@
    Foundation: design tokens, themes, base elements.
    Everything below uses these tokens. Dark is the default; light follows the
    system unless someone picks a theme (web/src/theme.ts sets data-theme on
-   <html>). The 3D views stay dark in both themes, like a slicer's.
+   <html>). The 3D views stay dark in both themes, like a slicer's,
+   unless someone has them match the site (data-viewer="site").
    ========================================================================== */
 :root {
   color-scheme: dark;
@@ -51,9 +52,14 @@
   --label-purple: #c084fc;
   --label-pink: #f472b6;
 
-  /* The 3D views (same in both themes) */
+  /* The 3D views, and what floats on them (JS colours: viewer/palette.ts) */
   --viewer-bg: #0d1117;
   --viewer-overlay: rgba(13, 17, 23, 0.85);
+  --viewer-alert: rgba(60, 14, 14, 0.92);
+  --viewer-edge: transparent;
+  --viewer-highlight: #ffd23f;
+  --cmp-a: #f0a030;
+  --cmp-b: #3d8bfd;
 
   /* Shape and depth */
   --radius-sm: 6px;
@@ -116,6 +122,13 @@
     --shadow: 0 4px 14px rgba(20, 30, 50, 0.08), 0 1px 3px rgba(20, 30, 50, 0.06);
     --shadow-lg: 0 18px 50px rgba(20, 30, 50, 0.18), 0 2px 8px rgba(20, 30, 50, 0.08);
     --backdrop: rgba(20, 28, 42, 0.38);
+    --viewer-bg: #e9edf3;
+    --viewer-overlay: rgba(255, 255, 255, 0.88);
+    --viewer-alert: rgba(253, 236, 236, 0.95);
+    --viewer-edge: var(--border-strong);
+    --viewer-highlight: #9a5c00;
+    --cmp-a: #9a5c00;
+    --cmp-b: #1f6fe0;
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23586377' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
   }
 }
@@ -159,6 +172,13 @@
   --shadow: 0 4px 14px rgba(20, 30, 50, 0.08), 0 1px 3px rgba(20, 30, 50, 0.06);
   --shadow-lg: 0 18px 50px rgba(20, 30, 50, 0.18), 0 2px 8px rgba(20, 30, 50, 0.08);
   --backdrop: rgba(20, 28, 42, 0.38);
+  --viewer-bg: #e9edf3;
+  --viewer-overlay: rgba(255, 255, 255, 0.88);
+  --viewer-alert: rgba(253, 236, 236, 0.95);
+  --viewer-edge: var(--border-strong);
+  --viewer-highlight: #9a5c00;
+  --cmp-a: #9a5c00;
+  --cmp-b: #1f6fe0;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23586377' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
 }
 
@@ -282,15 +302,18 @@ pre.hint {
   }
 }
 
-/* The 3D views, the camera and what floats on them stay dark in both
-   themes: their overlays get the dark theme's tokens. */
-.model-viewer,
-.gp-viewport,
-.cmp-pane,
-.slice-result-waiting,
+/* The camera and what floats on it stay dark in both themes: their overlays
+   get the dark theme's tokens. So do the 3D views, unless they're set to
+   match the site (theme.ts puts data-viewer="site" on <html>). `:where`
+   keeps every selector here at one class. */
 .print-player,
 .camera-view,
-.dark-popover {
+:where(:root:not([data-viewer="site"])) .model-viewer,
+:where(:root:not([data-viewer="site"])) .gp-viewport,
+:where(:root:not([data-viewer="site"])) .cmp-pane,
+:where(:root:not([data-viewer="site"])) .slice-result-waiting,
+:where(:root:not([data-viewer="site"])) .viewer-popover,
+:where(:root:not([data-viewer="site"])) .shared-plates img {
   color-scheme: dark;
   --bg-surface: #131823;
   --bg-card: #19202d;
@@ -308,6 +331,13 @@ pre.hint {
   --success: #4ade80;
   --warning: #fbbf24;
   --error: #f87171;
+  --viewer-bg: #0d1117;
+  --viewer-overlay: rgba(13, 17, 23, 0.85);
+  --viewer-alert: rgba(60, 14, 14, 0.92);
+  --viewer-edge: transparent;
+  --viewer-highlight: #ffd23f;
+  --cmp-a: #f0a030;
+  --cmp-b: #3d8bfd;
   color: var(--text);
 }
 
@@ -1151,7 +1181,8 @@ a.card:hover {
 .viewer-hint {
   font-size: 0.75rem;
   color: var(--text-dim);
-  background: rgba(13, 17, 23, 0.75);
+  background: var(--viewer-overlay);
+  box-shadow: 0 0 0 1px var(--viewer-edge);
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
 }
@@ -1162,7 +1193,7 @@ a.card:hover {
   padding: 0.45rem 0.75rem;
   border: 1px solid var(--error);
   border-radius: 6px;
-  background: rgba(60, 14, 14, 0.92);
+  background: var(--viewer-alert);
   color: var(--error);
   font-size: 0.85rem;
   display: flex;
@@ -1200,7 +1231,7 @@ a.card:hover {
   padding: 0.4rem 0.8rem;
   border: 1px solid var(--accent);
   border-radius: 6px;
-  background: rgba(13, 17, 23, 0.92);
+  background: var(--viewer-overlay);
   color: var(--text);
   font-size: 0.85rem;
   pointer-events: none;
@@ -1768,8 +1799,8 @@ a.card:hover {
   white-space: nowrap;
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
-  background: rgba(13, 17, 23, 0.85);
-  color: #ffd23f;
+  background: var(--viewer-overlay);
+  color: var(--viewer-highlight);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }
@@ -5404,7 +5435,8 @@ a.btn-sm {
   gap: 0.25rem 0.75rem;
   padding: 0.3rem 0.6rem;
   border-radius: 6px;
-  background: rgba(13, 17, 23, 0.8);
+  background: var(--viewer-overlay);
+  box-shadow: 0 0 0 1px var(--viewer-edge);
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
@@ -5413,7 +5445,7 @@ a.btn-sm {
 .gp-stats {
   padding: 0.2rem 0.6rem;
   border-radius: 6px;
-  background: rgba(13, 17, 23, 0.8);
+  background: var(--viewer-overlay);
   color: var(--warning);
   font-size: 0.8rem;
   pointer-events: none;
@@ -5446,7 +5478,8 @@ a.btn-sm {
   gap: 0.4rem;
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  background: rgba(13, 17, 23, 0.8);
+  background: var(--viewer-overlay);
+  box-shadow: 0 0 0 1px var(--viewer-edge);
   color: var(--success);
   font-size: 0.8rem;
   font-weight: 600;
@@ -5565,7 +5598,7 @@ a.btn-sm {
   margin: 0;
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
-  background: rgba(13, 17, 23, 0.8);
+  background: var(--viewer-overlay);
   color: var(--text);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
@@ -5671,7 +5704,7 @@ a.btn-sm {
 .print-player-return .live-mark {
   padding: 0.05rem 0.4rem;
   border-radius: 999px;
-  background: rgba(13, 17, 23, 0.8);
+  background: var(--viewer-overlay);
   font-size: 0.7rem;
 }
 
@@ -5711,7 +5744,7 @@ a.btn-sm {
   max-width: min(26rem, 90%);
   padding: 0.5rem 0.8rem;
   border-radius: var(--radius-sm);
-  background: rgba(13, 17, 23, 0.8);
+  background: var(--viewer-overlay);
   text-align: center;
   transform: translate(-50%, -50%);
 }
@@ -5822,7 +5855,7 @@ a.btn-sm {
   z-index: 3;
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
-  background: rgba(13, 17, 23, 0.9);
+  background: var(--viewer-overlay);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -5849,7 +5882,7 @@ a.btn-sm {
 .gp-live .hint {
   padding: 0.2rem 0.6rem;
   border-radius: 6px;
-  background: rgba(13, 17, 23, 0.8);
+  background: var(--viewer-overlay);
 }
 
 /* The slice taking shape while it slices (preview/LiveSlicePreview.tsx):
@@ -5911,7 +5944,8 @@ a.btn-sm {
 /* Layer range slider: right edge of the viewport. */
 .gp-layer-slider {
   position: absolute;
-  top: 1rem;
+  /* Room for the top handle's label above it. */
+  top: 1.5rem;
   bottom: 3.5rem;
   right: 0.75rem;
   width: 5.5rem;
@@ -5964,7 +5998,8 @@ a.btn-sm {
   align-items: flex-end;
   padding: 0.1rem 0.35rem;
   border-radius: 4px;
-  background: rgba(13, 17, 23, 0.85);
+  background: var(--viewer-overlay);
+  box-shadow: 0 0 0 1px var(--viewer-edge);
   font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.15;
@@ -5997,7 +6032,8 @@ a.btn-sm {
   gap: 0.2rem;
   padding: 0.35rem 0.6rem;
   border-radius: 6px;
-  background: rgba(13, 17, 23, 0.8);
+  background: var(--viewer-overlay);
+  box-shadow: 0 0 0 1px var(--viewer-edge);
 }
 
 .gp-scrub-label {
@@ -6451,11 +6487,11 @@ a.btn-sm {
 
 /* Two slices compared (components/preview/SliceCompare.tsx) */
 .cmp-a {
-  color: #f0a030;
+  color: var(--cmp-a);
 }
 
 .cmp-b {
-  color: #3d8bfd;
+  color: var(--cmp-b);
 }
 
 .cmp-side-by-side {
@@ -6480,7 +6516,8 @@ a.btn-sm {
   left: 0.5rem;
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
-  background: rgba(13, 17, 23, 0.8);
+  background: var(--viewer-overlay);
+  box-shadow: 0 0 0 1px var(--viewer-edge);
   font-size: 0.8rem;
   pointer-events: none;
 }
@@ -8474,6 +8511,10 @@ a.btn-sm:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg-card);
+}
+
+.setting-row + .setting-row {
+  margin-top: 0.6rem;
 }
 
 .setting-row-label {

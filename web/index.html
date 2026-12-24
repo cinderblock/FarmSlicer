@@ -8,11 +8,12 @@
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#131823" />
-    <!-- The theme someone picked (web/src/theme.ts), before the first paint. -->
+    <!-- The themes someone picked, for the site and the 3D views (web/src/theme.ts), before the first paint. -->
     <script>
       try {
         var t = localStorage.getItem("farmslicer.theme");
         if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+        if (localStorage.getItem("farmslicer.viewerTheme") === "site") document.documentElement.dataset.viewer = "site";
         if ((t || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")) === "light")
           document.querySelector('meta[name="theme-color"]').setAttribute("content", "#ffffff");
       } catch (e) {}

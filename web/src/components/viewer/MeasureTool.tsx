@@ -6,6 +6,7 @@
 import { useMemo } from "react";
 import { Html, Line } from "@react-three/drei";
 import * as THREE from "three";
+import { useViewerColors } from "./palette";
 import { measure, type MeasureMode, type MeasurePoint } from "./measure";
 import { Tip } from "../Tip";
 
@@ -13,6 +14,7 @@ const fmt = (v: number) => (Math.abs(v) < 0.005 ? "0.00" : v.toFixed(2));
 
 /** The picked points, the line between them and its legs along X, Y and Z, in the view. */
 export function MeasureMarks({ points, mode }: { points: MeasurePoint[]; mode: MeasureMode }) {
+  const colors = useViewerColors();
   const result = measure(points, mode);
   const legs = useMemo(() => {
     if (points.length < 2 || mode !== "points") return null;
@@ -25,12 +27,12 @@ export function MeasureMarks({ points, mode }: { points: MeasurePoint[]; mode: M
         <group key={i}>
           <mesh position={p.at} renderOrder={1002}>
             <sphereGeometry args={[0.9, 16, 12]} />
-            <meshBasicMaterial color={p.corner ? "#ffffff" : "#ffd23f"} depthTest={false} transparent />
+            <meshBasicMaterial color={p.corner ? colors.marker : colors.highlight} depthTest={false} transparent />
           </mesh>
           {mode === "faces" && (
             <Line
               points={[p.at, p.at.clone().addScaledVector(p.normal, 8)]}
-              color="#58a6ff"
+              color={colors.accent}
               lineWidth={2}
               depthTest={false}
               transparent
@@ -40,7 +42,7 @@ export function MeasureMarks({ points, mode }: { points: MeasurePoint[]; mode: M
         </group>
       ))}
       {points.length === 2 && (
-        <Line points={[points[0].at, points[1].at]} color="#ffd23f" lineWidth={2.5} depthTest={false} transparent renderOrder={1002} />
+        <Line points={[points[0].at, points[1].at]} color={colors.highlight} lineWidth={2.5} depthTest={false} transparent renderOrder={1002} />
       )}
       {legs && (
         <>

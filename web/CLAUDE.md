@@ -10,8 +10,10 @@ Rules and traps for the frontend. What each file is:
 
 ## Controls and styles
 
-- Use the tokens at the top of `src/index.css`, never raw colours. The 3D views
-  and the camera stay dark in both themes.
+- Use the tokens at the top of `src/index.css`, never raw colours. The
+  camera is always dark; the 3D views are too, unless someone sets them to match
+  the site. What three.js draws takes its colours from `viewer/palette.ts`
+  (`useViewerColors`): check both themes.
 - Use `components/Choice.tsx`, `FormFields.tsx` and `Fields.tsx`. No page has a
   native `<input>`, `<select>`, `<textarea>` or colour input; hidden file
   inputs are the exception. "" is a valid option id.

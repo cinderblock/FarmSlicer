@@ -129,8 +129,8 @@ export function RadioRows({ label, ariaLabel, value, onChange, options, disabled
   );
 }
 
-/** Lists open outside the 3D view, which is dark in both themes: `dark` keeps them so too. */
-const popoverClass = (dark?: boolean) => `select-popover${dark ? " dark-popover" : ""}`;
+/** Lists open outside the 3D view, which has a theme of its own: `inViewer` gives them that one. */
+const popoverClass = (inViewer?: boolean) => `select-popover${inViewer ? " viewer-popover" : ""}`;
 
 function Item({ o }: { o: ChoiceOption }) {
   return (
@@ -161,7 +161,7 @@ export function SelectField({
   placeholder,
   invalid,
   required,
-  dark,
+  inViewer,
   hint,
 }: FieldProps & {
   options?: ChoiceOption[];
@@ -172,7 +172,7 @@ export function SelectField({
   /** The form can't be sent until something is chosen. */
   required?: boolean;
   /** Opened from the 3D view. */
-  dark?: boolean;
+  inViewer?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const all = sections ? sections.flatMap((s) => s.options) : (options ?? []);
@@ -201,7 +201,7 @@ export function SelectField({
       </Button>
       <Hint>{hint}</Hint>
       <FieldError className="field-error" />
-      <Popover className={popoverClass(dark)} placement="bottom start">
+      <Popover className={popoverClass(inViewer)} placement="bottom start">
         <ListBox className="select-list">
           {sections
             ? sections.map((s) => (
@@ -237,7 +237,7 @@ export function ActionMenu({
   options,
   sections,
   onAction,
-  dark,
+  inViewer,
 }: {
   /** On the button. */
   label: string;
@@ -247,7 +247,7 @@ export function ActionMenu({
   sections?: ChoiceSection[];
   onAction: (id: string) => void;
   /** Opened from the 3D view. */
-  dark?: boolean;
+  inViewer?: boolean;
 }) {
   const item = (o: ChoiceOption) => (
     <MenuItem key={o.id} id={o.id} textValue={o.label} isDisabled={o.disabled} className="select-option">
@@ -259,7 +259,7 @@ export function ActionMenu({
       <Button className="menu-button" aria-label={ariaLabel}>
         {label}
       </Button>
-      <Popover className={popoverClass(dark)} placement="bottom start" maxHeight={320}>
+      <Popover className={popoverClass(inViewer)} placement="bottom start" maxHeight={320}>
         <Menu className="select-list" onAction={(id) => onAction(String(id))}>
           {sections
             ? sections.map((s) => (

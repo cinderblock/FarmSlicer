@@ -20,6 +20,7 @@ import { toolColors, type FilamentColors } from "./colors";
 import { STEP_NAMES, exportLayer, messagePlate, type LiveSlice } from "./liveSlice";
 import { Toolpaths, type ViewRange } from "./scene";
 import type { CameraPose, ParsedGcode } from "./types";
+import { useToolpathTheme } from "./useToolpathTheme";
 
 /** Rebuilds of the view at most this often while frames pour in (ms). */
 const REBUILD_MS = 250;
@@ -153,6 +154,7 @@ function LiveScene({
   );
   const toolpaths = useMemo(() => (parsed && parsed.extrusions.count > 0 ? new Toolpaths(parsed) : null), [parsed]);
   useEffect(() => () => toolpaths?.dispose(), [toolpaths]);
+  useToolpathTheme(toolpaths);
 
   const tools = useMemo(() => (parsed ? toolColors(parsed, filamentColors) : []), [parsed, filamentColors]);
   const count = parsed?.layers.count ?? 0;

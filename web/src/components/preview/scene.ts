@@ -24,6 +24,7 @@
 
 import * as THREE from "three";
 import { fillColors, type ColorMode, type Gradient } from "./colors";
+import { VIEWER_COLORS, type ViewerTheme } from "../viewer/palette";
 import { GAP, RETRACT, WIPE, type ParsedGcode } from "./types";
 
 /** Segments drawn as 3D beads; beyond this, lines (GPU memory and vertex work). */
@@ -122,6 +123,7 @@ const TUBE_FRAGMENT = /* glsl */ `
 in vec3 vColor;
 in vec3 vNormal;
 in vec3 vView;
+uniform bool uLight;
 out highp vec4 outColor;
 
 void main() {
@@ -131,7 +133,9 @@ void main() {
   vec3 key = normalize(v + vec3(0.0, 0.6, 0.0));
   float diffuse = 0.55 * max(dot(n, v), 0.0) + 0.3 * max(dot(n, key), 0.0);
   float spec = pow(max(dot(n, normalize(v + key)), 0.0), 32.0) * 0.18;
-  outColor = vec4(vColor * (0.32 + diffuse) + spec, 1.0);
+  // On a light background the tops stay below white and the sides go darker:
+  // each bead gets an edge, so white and yellow ones still stand out.
+  outColor = uLight ? vec4(vColor * (0.26 + 0.88 * diffuse) + 0.4 * spec, 1.0) : vec4(vColor * (0.32 + diffuse) + spec, 1.0);
 }
 `;
 
@@ -158,13 +162,14 @@ void main() {
 // The ghost: the same line strip, faint and see-through, no dimming.
 const GHOST_VERTEX = /* glsl */ `
 in vec4 aColor;
+uniform bool uLight;
 ${HIDDEN_GLSL}
 flat out vec4 vColor;
 
 void main() {
   int segment = gl_VertexID - 1;
   bool hidden = featureHidden(uint(aColor.a * 255.0 + 0.5));
-  vColor = vec4(mix(aColor.rgb, vec3(0.8), 0.7), hidden ? 0.0 : 1.0);
+  vColor = vec4(mix(aColor.rgb, vec3(uLight ? 0.25 : 0.8), 0.7), hidden ? 0.0 : 1.0);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
@@ -181,10 +186,14 @@ void main() {
 
 const LINE_FRAGMENT = /* glsl */ `
 flat in vec4 vColor;
+uniform bool uLight;
 out highp vec4 outColor;
 void main() {
   if (vColor.a < 0.5) discard;
-  outColor = vec4(vColor.rgb, 1.0);
+  // A line has no shaded side: on a light background a pale one is darkened,
+  // its hue kept, until it stands out.
+  float y = dot(pow(vColor.rgb, vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
+  outColor = vec4(uLight && y > 0.25 ? vColor.rgb * pow(0.25 / y, 1.0 / 2.2) : vColor.rgb, 1.0);
 }
 `;
 
@@ -259,6 +268,7 @@ export class Toolpaths {
     uHidden1: { value: 0 },
     // rgb, and a = 1 to draw every extrusion in that colour (the compare overlay).
     uTint: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uLight: { value: false },
   };
   private beads = beadTemplate();
   private moving = false;
@@ -269,7 +279,7 @@ export class Toolpaths {
   private lineAttrs: { position: THREE.BufferAttribute; color: THREE.BufferAttribute } | null = null;
   private travel: THREE.LineSegments | null = null;
   private retract: THREE.Points | null = null;
-  private head: THREE.Mesh;
+  private head: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private view: ViewRange | null = null;
   /** The canvases drawing this (their invalidate), told when the view changes. */
   private drawers = new Set<() => void>();
@@ -281,7 +291,7 @@ export class Toolpaths {
     const cone = new THREE.ConeGeometry(1.2, 4, 20);
     cone.rotateX(-Math.PI / 2); // tip down (Z up)
     cone.translate(0, 0, 2);
-    this.head = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: "#f8fafc", transparent: true, opacity: 0.85 }));
+    this.head = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: VIEWER_COLORS.dark.marker, transparent: true, opacity: 0.85 }));
     this.head.visible = false;
     this.head.renderOrder = 2;
     this.group.add(this.head);
@@ -390,6 +400,14 @@ export class Toolpaths {
     this.head.visible = scrubbing && hi > 0;
     if (this.head.visible) this.head.position.fromArray(v.nozzle ?? extrusions.points, v.nozzle ? 0 : hi * 3);
     for (const draw of this.drawers) draw();
+  }
+
+  /** Draw for a light or a dark background (dark until told). */
+  setTheme(theme: ViewerTheme): void {
+    this.shared.uLight.value = theme === "light";
+    this.head.material.color.set(VIEWER_COLORS[theme].marker);
+    if (this.travel) this.paintTravels(this.travel.geometry);
+    if (this.retract) this.paintRetractions(this.retract.geometry);
   }
 
   /** Draw every extrusion in one colour (null: their own colours again). */
@@ -545,7 +563,7 @@ export class Toolpaths {
       glslVersion: THREE.GLSL3,
       vertexShader: GHOST_VERTEX,
       fragmentShader: GHOST_FRAGMENT,
-      uniforms: { uHidden0: this.shared.uHidden0, uHidden1: this.shared.uHidden1, uGhostAlpha: { value: 0.14 } },
+      uniforms: { uHidden0: this.shared.uHidden0, uHidden1: this.shared.uHidden1, uLight: this.shared.uLight, uGhostAlpha: { value: 0.14 } },
       transparent: true,
       depthWrite: false,
     });
@@ -556,19 +574,35 @@ export class Toolpaths {
     return this.ghost;
   }
 
+  /** OrcaSlicer's colours: travel blue, wipe yellow (darker on light). */
+  private paintTravels(g: THREE.BufferGeometry): void {
+    const color = g.attributes.color as THREE.BufferAttribute;
+    const { kind, count } = this.p.travels;
+    const wipe = this.shared.uLight.value ? [150, 120, 0] : [255, 255, 0];
+    for (let i = 0; i < count; i++) {
+      const c = kind[i] === WIPE ? wipe : [56, 72, 155];
+      color.array.set(c, i * 6);
+      color.array.set(c, i * 6 + 3);
+    }
+    color.needsUpdate = true;
+  }
+
+  /** Retractions magenta, unretractions green (darker on light). */
+  private paintRetractions(g: THREE.BufferGeometry): void {
+    const color = g.attributes.color as THREE.BufferAttribute;
+    const { kind, count } = this.p.retractions;
+    const back = this.shared.uLight.value ? [30, 135, 20] : [115, 255, 84];
+    for (let i = 0; i < count; i++) color.array.set(kind[i] === RETRACT ? [205, 34, 214] : back, i * 3);
+    color.needsUpdate = true;
+  }
+
   private travelLines(): THREE.LineSegments {
     if (this.travel) return this.travel;
     const t = this.p.travels;
-    const colors = new Uint8Array(t.count * 2 * 3);
-    for (let i = 0; i < t.count; i++) {
-      // OrcaSlicer: travel blue, wipe yellow.
-      const c = t.kind[i] === WIPE ? [255, 255, 0] : [56, 72, 155];
-      colors.set(c, i * 6);
-      colors.set(c, i * 6 + 3);
-    }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(t.ends, 3));
-    g.setAttribute("color", new THREE.BufferAttribute(colors, 3, true));
+    g.setAttribute("color", new THREE.BufferAttribute(new Uint8Array(t.count * 2 * 3), 3, true));
+    this.paintTravels(g);
     const m = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 });
     this.travel = new THREE.LineSegments(g, m);
     this.travel.frustumCulled = false;
@@ -579,11 +613,10 @@ export class Toolpaths {
   private retractPoints(): THREE.Points {
     if (this.retract) return this.retract;
     const r = this.p.retractions;
-    const colors = new Uint8Array(r.count * 3);
-    for (let i = 0; i < r.count; i++) colors.set(r.kind[i] === RETRACT ? [205, 34, 214] : [115, 255, 84], i * 3);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(r.pos, 3));
-    g.setAttribute("color", new THREE.BufferAttribute(colors, 3, true));
+    g.setAttribute("color", new THREE.BufferAttribute(new Uint8Array(r.count * 3), 3, true));
+    this.paintRetractions(g);
     const m = new THREE.PointsMaterial({ vertexColors: true, size: 6, sizeAttenuation: false });
     this.retract = new THREE.Points(g, m);
     this.retract.frustumCulled = false;

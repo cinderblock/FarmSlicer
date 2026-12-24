@@ -1605,7 +1605,7 @@ export default function SlicePage() {
               heightMarks={heightChanges.map((h) => ({
                 z: h.z,
                 plate: h.plate,
-                color: h.kind === "filament" ? displayColors[(h.filament ?? 1) - 1] ?? "#ffffff" : "#ffd23f",
+                color: h.kind === "filament" ? displayColors[(h.filament ?? 1) - 1] ?? "#ffffff" : null,
               }))}
             />
           </div>

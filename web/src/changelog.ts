@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-23d",
+    date: "2026-12-23",
+    title: "Light 3D views",
+    highlights: [
+      "The model and G-code views can now match FarmSlicer's light theme. On your Account page, under Appearance, set 3D views to Match site. They stay dark until you do.",
+    ],
+  },
+  {
     id: "2026-12-23c",
     date: "2026-12-23",
     title: "Search a model's own settings",

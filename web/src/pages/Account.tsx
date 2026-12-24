@@ -11,7 +11,7 @@ import { browserSupportsWebAuthn, defaultKeyName, registerPasskey } from "../pas
 import PageHeader from "../components/PageHeader";
 import { roleName, useRoles } from "../roles";
 import Icon from "../components/Icon";
-import { useTheme } from "../theme";
+import { useTheme, useViewerChoice } from "../theme";
 import { modelContext } from "../webmcp";
 import { InputField } from "../components/FormFields";
 
@@ -44,6 +44,7 @@ interface MyUsage {
 /** The signed-in user's own settings: groups and limits, notifications, passkeys, recovery code, API keys. */
 export default function AccountPage() {
   const [theme, setTheme] = useTheme();
+  const [viewer, setViewer] = useViewerChoice();
   const { user, isGuest, refresh } = useAuth();
   const roles = useRoles().data?.roles;
   const [rev, setRev] = useState(0);
@@ -162,6 +163,24 @@ export default function AccountPage() {
               onClick={() => setTheme(value)}
             >
               <Icon name={icon} /> {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="setting-row">
+        <div>
+          <div className="setting-row-label">3D views</div>
+          <p className="hint">This browser only. Match site uses a light background in the model and G-code views when the site is light.</p>
+        </div>
+        <div className="segmented" role="radiogroup" aria-label="3D views">
+          {(
+            [
+              ["dark", "Dark"],
+              ["site", "Match site"],
+            ] as const
+          ).map(([value, label]) => (
+            <button key={value} role="radio" aria-checked={viewer === value} className={viewer === value ? "active" : ""} onClick={() => setViewer(value)}>
+              {label}
             </button>
           ))}
         </div>

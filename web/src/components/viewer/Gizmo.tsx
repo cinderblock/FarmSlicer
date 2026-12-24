@@ -11,6 +11,7 @@ import { useMemo, useRef, useState } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html, Line } from "@react-three/drei";
 import * as THREE from "three";
+import { useViewerColors } from "./palette";
 import type { Part } from "./part";
 import {
   clampCenter,
@@ -25,7 +26,6 @@ import {
 } from "./drag";
 
 const AXIS_COLORS = ["#e5484d", "#46a758", "#3e7bff"] as const;
-const HOVER_COLOR = "#ffd23f";
 const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
 
 const ARROW_GAP_PX = 14;
@@ -62,6 +62,7 @@ const handleMaterial = (color: string) => ({
 const hitMaterial = <meshBasicMaterial transparent opacity={0} depthTest={false} depthWrite={false} />;
 
 export function MoveGizmo(props: GizmoProps) {
+  const colors = useViewerColors();
   const { part, bed, onChange, onCommit, onGuides } = props;
   const drag = useDrag();
   const { camera, size } = useThree();
@@ -120,7 +121,7 @@ export function MoveGizmo(props: GizmoProps) {
     <group ref={group}>
       <group ref={px}>
         {([0, 1] as const).map((axis) => {
-          const color = hover === axis || active === axis ? HOVER_COLOR : AXIS_COLORS[axis];
+          const color = hover === axis || active === axis ? colors.highlight : AXIS_COLORS[axis];
           return (
             <group key={axis} ref={arrows[axis]}>
               <group rotation={[0, 0, axis === 0 ? 0 : Math.PI / 2]}>
@@ -186,6 +187,7 @@ interface RotateDrag {
 }
 
 export function RotateGizmo(props: GizmoProps) {
+  const colors = useViewerColors();
   const { part, onChange, onCommit } = props;
   const drag = useDrag();
   const { camera, size, gl } = useThree();
@@ -263,7 +265,7 @@ export function RotateGizmo(props: GizmoProps) {
         <group ref={rings}>
           {[0, 1, 2].map((axis) => {
             if (active && active.axis !== axis) return null;
-            const color = hover === axis || active?.axis === axis ? HOVER_COLOR : AXIS_COLORS[axis];
+            const color = hover === axis || active?.axis === axis ? colors.highlight : AXIS_COLORS[axis];
             return (
               <group key={axis}>
                 <Line points={circles[axis]} lineWidth={3} {...handleMaterial(color)} renderOrder={1000} />
@@ -294,6 +296,7 @@ export function RotateGizmo(props: GizmoProps) {
 
 /** Tick marks every 5° (15° long) from the grab point, the swept arc and the angle. */
 function RotateScale({ drag }: { drag: RotateDrag }) {
+  const colors = useViewerColors();
   const { u, v, radius, angle } = drag;
   const at = (a: number, r: number) =>
     u.clone().multiplyScalar(Math.cos(a) * r).addScaledVector(v, Math.sin(a) * r);
@@ -318,8 +321,8 @@ function RotateScale({ drag }: { drag: RotateDrag }) {
   const deg = THREE.MathUtils.radToDeg(angle);
   return (
     <group>
-      <Line points={ticks} segments lineWidth={1.5} {...handleMaterial("#d8dee9")} renderOrder={1001} />
-      {Math.abs(angle) > 1e-6 && <Line points={arc} lineWidth={1.5} {...handleMaterial(HOVER_COLOR)} renderOrder={1001} />}
+      <Line points={ticks} segments lineWidth={1.5} {...handleMaterial(colors.ticks)} renderOrder={1001} />
+      {Math.abs(angle) > 1e-6 && <Line points={arc} lineWidth={1.5} {...handleMaterial(colors.highlight)} renderOrder={1001} />}
       <Html position={at(angle, radius + 34)} center className="gizmo-readout">
         {deg >= 0 ? "+" : "−"}
         {Math.abs(deg).toFixed(drag.snapped ? 0 : 1)}°
@@ -333,6 +336,7 @@ function RotateScale({ drag }: { drag: RotateDrag }) {
  * faces it can rest on), a click turns the part so that face is on the plate.
  */
 export function FaceTool({ part, onChange, onCommit }: GizmoProps) {
+  const colors = useViewerColors();
   const [faces, setFaces] = useState<number[] | null>(null);
   const highlight = useMemo(() => {
     if (!faces) return null;
@@ -382,7 +386,7 @@ export function FaceTool({ part, onChange, onCommit }: GizmoProps) {
       {highlight && (
         <mesh geometry={highlight} renderOrder={10}>
           <meshBasicMaterial
-            color="#ffd23f"
+            color={colors.highlight}
             transparent
             opacity={0.55}
             side={THREE.DoubleSide}

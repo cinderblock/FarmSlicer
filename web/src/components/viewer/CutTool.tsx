@@ -12,13 +12,12 @@ import type { ConnectorKind, ConnectorShape } from "../../model/cut";
 import { cutNormal, cutPivot, type CutSettings } from "./cutSettings";
 import { TOUCH } from "./touch";
 import { toScreen, useDrag, worldPerPixel } from "./drag";
+import { useViewerColors } from "./palette";
 import type { Part } from "./part";
 import { CheckField } from "../Choice";
 import { NumberBox, SliderField } from "../Fields";
 import { Tip } from "../Tip";
 
-const PLANE_COLOR = "#ffd23f";
-const HOVER_COLOR = "#ffffff";
 const ARROW_PX = 80;
 const RING_PX = 95;
 /** Snaps while dragging (Shift: free). */
@@ -57,6 +56,7 @@ export function CutPlane({
   onSettings: (s: CutSettings) => void;
 }) {
   const drag = useDrag();
+  const colors = useViewerColors();
   const { camera, size: viewport, gl } = useThree();
   const [hover, setHover] = useState<string | null>(null);
   const [readout, setReadout] = useState<string | null>(null);
@@ -185,27 +185,27 @@ export function CutPlane({
     <>
       <mesh position={pivot} quaternion={q} renderOrder={15}>
         <planeGeometry args={[span, span]} />
-        <meshBasicMaterial color={PLANE_COLOR} transparent opacity={0.22} side={THREE.DoubleSide} depthWrite={false} />
+        <meshBasicMaterial color={colors.highlight} transparent opacity={0.22} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <lineSegments position={pivot} quaternion={q} renderOrder={16}>
         <edgesGeometry args={[new THREE.PlaneGeometry(span, span)]} />
-        <lineBasicMaterial color={PLANE_COLOR} />
+        <lineBasicMaterial color={colors.highlight} />
       </lineSegments>
       {points.map((p, i) => (
         <mesh key={i} position={p} renderOrder={17}>
           <sphereGeometry args={[Math.max(0.8, settings.connector.size / 2), 16, 12]} />
-          <meshBasicMaterial color="#58a6ff" depthTest={false} transparent opacity={0.85} />
+          <meshBasicMaterial color={colors.accent} depthTest={false} transparent opacity={0.85} />
         </mesh>
       ))}
       <group position={pivot}>
         <group ref={px}>
           {/* The arrow along the normal (both ways: the plane moves either side). */}
           <group quaternion={q}>
-            <Line points={[[0, 0, -ARROW_PX], [0, 0, ARROW_PX]]} lineWidth={3} {...handle(hover === "move" ? HOVER_COLOR : PLANE_COLOR)} renderOrder={1000} />
+            <Line points={[[0, 0, -ARROW_PX], [0, 0, ARROW_PX]]} lineWidth={3} {...handle(hover === "move" ? colors.marker : colors.highlight)} renderOrder={1000} />
             {[1, -1].map((dir) => (
               <mesh key={dir} position={[0, 0, dir * (ARROW_PX + 7)]} rotation={[dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0, 0]} renderOrder={1000}>
                 <coneGeometry args={[6, 16, 20]} />
-                <meshBasicMaterial {...handle(hover === "move" ? HOVER_COLOR : PLANE_COLOR)} />
+                <meshBasicMaterial {...handle(hover === "move" ? colors.marker : colors.highlight)} />
               </mesh>
             ))}
             <mesh rotation={[Math.PI / 2, 0, 0]} onPointerDown={startMove} {...hoverProps("move")} userData={{ handle: true, arrow: true }}>
@@ -214,7 +214,7 @@ export function CutPlane({
             </mesh>
           </group>
           {(["x", "y"] as const).map((which) => {
-            const color = hover === which ? HOVER_COLOR : which === "x" ? "#e5484d" : "#46a758";
+            const color = hover === which ? colors.marker : which === "x" ? "#e5484d" : "#46a758";
             const pts = (which === "x" ? axes.ringX : axes.ringY).map((p) => p.clone().multiplyScalar(RING_PX));
             return (
               <group key={which}>

@@ -27,6 +27,7 @@ import type { GcodeSource } from "./load";
 import { useFalseColors } from "./useFalseColors";
 import { useGcode, type GcodeLoad } from "./useGcode";
 import { useLivePosition } from "./useLivePosition";
+import { useToolpathTheme } from "./useToolpathTheme";
 import { BEAD_BUDGET, Toolpaths, type RenderMode, type ViewRange } from "./scene";
 import { COLOR_MODES, RANGE_COLORS, gradientRange, realColors, toolColors, type ColorMode, type FilamentColors } from "./colors";
 import { featureColors, featureOrder } from "./features";
@@ -464,6 +465,7 @@ function PreviewScene({ toolpaths, parsed, bed, colorMode, tools, mode, initialC
     toolpaths.recolor(colorMode, tools);
     invalidate();
   }, [toolpaths, mode, colorMode, tools, invalidate]);
+  useToolpathTheme(toolpaths);
   useEffect(() => toolpaths.drawnBy(invalidate), [toolpaths, invalidate]);
 
   // The first frame drawn: tell whoever waits for it (after the browser

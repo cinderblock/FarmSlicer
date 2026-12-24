@@ -13,6 +13,7 @@ import { arrange, arrangeOnPlates, fillCopies, findFreeSpot, overlapping } from 
 const FIT_MARGIN = 6;
 import type { SupportCheck } from "./viewer/overhangs";
 import { DEFAULT_BED, Part, PartShape, sceneBed, type Bed as BedShape, type Fit, type SceneBed } from "./viewer/part";
+import { useViewerColors } from "./viewer/palette";
 import { TOUCH } from "./viewer/touch";
 import { applyPaint, History, restore, sameSnapshot, snapshot, type Change, type PlateSnapshot } from "./viewer/history";
 import { loadModel, mergeObjects, modelFile } from "../model/load";
@@ -178,6 +179,7 @@ function FrameBed({ bed }: { bed: SceneBed }) {
 }
 
 function Guides({ guides, bed }: { guides: Guide[]; bed: SceneBed }) {
+  const colors = useViewerColors();
   return (
     <>
       {guides.map((g) => {
@@ -187,7 +189,7 @@ function Guides({ guides, bed }: { guides: Guide[]; bed: SceneBed }) {
           <Line
             key={`${g.axis}:${g.value}`}
             points={[a as [number, number, number], b as [number, number, number]]}
-            color="#ffd23f"
+            color={colors.highlight}
             lineWidth={1.5}
             dashed
             dashSize={4}
@@ -201,6 +203,7 @@ function Guides({ guides, bed }: { guides: Guide[]; bed: SceneBed }) {
 
 /** The outline of a multiple selection: one box round all of it, on the plate. */
 function GroupBox({ parts }: { parts: Part[] }) {
+  const colors = useViewerColors();
   const line = useRef<THREE.LineSegments>(null);
   useFrame(() => {
     if (!line.current) return;
@@ -213,7 +216,7 @@ function GroupBox({ parts }: { parts: Part[] }) {
   const edges = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), []);
   return (
     <lineSegments ref={line} geometry={edges} renderOrder={20}>
-      <lineBasicMaterial color="#58a6ff" depthTest={false} transparent opacity={0.9} />
+      <lineBasicMaterial color={colors.accent} depthTest={false} transparent opacity={0.9} />
     </lineSegments>
   );
 }
@@ -300,7 +303,7 @@ function Scene({
   paintNow: { readonly current: PaintSettings };
   /** Cutting: the plane's settings and where the connectors would go. */
   cut: { settings: CutSettings; points: THREE.Vector3[] } | null;
-  heightMarks: { z: number; color: string }[];
+  heightMarks: { z: number; color: string | null }[];
   onSelect: (part: Part, additive: boolean) => void;
   onChange: () => void;
   onCommit: () => void;
@@ -312,6 +315,7 @@ function Scene({
   /** The viewer's way into the scene (box select picks parts by their place on screen). */
   stateRef: { current: (() => RootState) | null };
 }) {
+  const colors = useViewerColors();
   const [guides, setGuides] = useState<Guide[]>([]);
   const pick = useMeasurePick();
   const get = useThree((s) => s.get);
@@ -356,7 +360,7 @@ function Scene({
       {heightMarks.map((m, i) => (
         <mesh key={i} position={[(bed.min.x + bed.max.x) / 2, (bed.min.y + bed.max.y) / 2, m.z]} renderOrder={14}>
           <planeGeometry args={[bed.max.x - bed.min.x, bed.max.y - bed.min.y]} />
-          <meshBasicMaterial color={m.color} transparent opacity={0.12} side={THREE.DoubleSide} depthWrite={false} />
+          <meshBasicMaterial color={m.color ?? colors.highlight} transparent opacity={0.12} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
       ))}
       {paint && selected && (
@@ -450,8 +454,8 @@ export default function ModelViewer({
   filamentCount?: number;
   /** A loaded file named its own colours for filaments 1..N. */
   onPalette?: (colors: string[]) => void;
-  /** Heights (mm) to show across the bed: the job's changes by height (`plate`: only on that one, 1-based). */
-  heightMarks?: { z: number; color: string; plate?: number }[];
+  /** Heights (mm) to show across the bed: the job's changes by height (`plate`: only on that one, 1-based; no `color`: the view's highlight). */
+  heightMarks?: { z: number; color: string | null; plate?: number }[];
   /** Where on the page the models' list and settings go. */
   objectPanel?: HTMLElement | null;
   /** What the job slices with, which a model's own settings replace. */
@@ -1804,7 +1808,7 @@ export default function ModelViewer({
             </Tip>
             {selected && (plateCount > 1 || shown.length > 1) && (
               <ActionMenu
-                dark
+                inViewer
                 label="Move to…"
                 ariaLabel="Move to another plate"
                 onAction={(id) => moveToPlate(Number(id))}

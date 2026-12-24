@@ -495,8 +495,9 @@ moves or removes a module updates its entry here in the same commit.
   their soft `--tone-*` backgrounds, radii, shadows), the light theme (system
   preference, or `data-theme` on `<html>` from `web/src/theme.ts`; index.html
   applies it before the first paint), and base styles for every control. The
-  3D views and camera stay dark in both themes (a token override on their
-  containers). Shared pieces: `btn-primary` (+ `btn-inline`), `btn-sm` (+
+  camera stays dark in both themes (a token override on its container), and so
+  do the 3D views unless `data-viewer="site"` (the Account page's "3D views");
+  their three.js colours are `components/viewer/palette.ts`. Shared pieces: `btn-primary` (+ `btn-inline`), `btn-sm` (+
   `btn-ghost`, `btn-icon`, `btn-accent`, `btn-danger`), `segmented`,
   `list-toolbar` + `search-field`, `status-badge`, `empty-state`
 - `web/src/components/Choice.tsx` — the choice controls on React Aria
@@ -504,7 +505,7 @@ moves or removes a module updates its entry here in the same commit.
   `SelectField` (Select + ListBox, sections), `Choice` (chips for up to 4
   short options, else a list), `CheckField` (a checkbox), `ActionMenu` (a
   button with a list of things to do), `ColorButton` (swatch → ColorPicker).
-  `dark` on a list opened from the 3D view: its popover is in `<body>` and
+  `inViewer` on a list opened from the 3D view: its popover is in `<body>` and
   would take the page's theme. `RadioRows`: a few choices with a line of
   explanation each. `rac-check` styles a React Aria Checkbox, `number-group` a
   NumberField

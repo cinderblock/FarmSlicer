@@ -30,6 +30,7 @@ import { formatSeconds } from "./format";
 import { ColorModeChips, GcodeLoading } from "./GcodePreview";
 import { useFalseColors } from "./useFalseColors";
 import { useGcode } from "./useGcode";
+import { useToolpathTheme } from "./useToolpathTheme";
 import LayerSlider from "./LayerSlider";
 import { autoMode, Toolpaths, type RenderMode, type ViewRange } from "./scene";
 import type { ParsedGcode } from "./types";
@@ -349,6 +350,8 @@ function OverlayScene({ ta, tb, bedA, bedB, show, box, version }: OverlayProps) 
   }, [ta, tb, bedA, bedB, show, holder, overB, invalidate]);
   useEffect(() => ta.drawnBy(invalidate), [ta, invalidate]);
   useEffect(() => tb.drawnBy(invalidate), [tb, invalidate]);
+  useToolpathTheme(ta);
+  useToolpathTheme(tb);
   useEffect(() => invalidate(), [version, invalidate]);
 
   // Priority 1: this draws the frame (react-three-fiber leaves it to us).
@@ -450,6 +453,7 @@ function LinkedScene({ toolpaths, bed, box, link, version }: { toolpaths: Toolpa
     invalidate();
   }, [toolpaths, bed, invalidate]);
   useEffect(() => toolpaths.drawnBy(invalidate), [toolpaths, invalidate]);
+  useToolpathTheme(toolpaths);
   useEffect(() => invalidate(), [version, invalidate]);
   return (
     <>
