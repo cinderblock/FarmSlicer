@@ -107,7 +107,7 @@ export default function SliceHistory({ entries, current, comparing, onShow, onCo
           );
         })}
       </ul>
-      <p className="hint slice-history-limits">
+      <div className="hint slice-history-limits">
         Keep the last{" "}
         <NumberBox
           label="Slices to keep"
@@ -129,7 +129,7 @@ export default function SliceHistory({ entries, current, comparing, onShow, onCo
         <button className="btn-sm" onClick={() => void clearSlices()}>
           Forget them all
         </button>
-      </p>
+      </div>
     </details>
   );
 }
