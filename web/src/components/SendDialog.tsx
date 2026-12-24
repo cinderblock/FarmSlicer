@@ -391,10 +391,13 @@ export default function SendDialog({
                           <span className={`target-access${closed(t) ? " target-access-closed" : ""}`}>{limited}</span>
                         )}
                       </span>
-                      <span className={`printer-state tone-${tone}`}>
-                        <span className={`status-dot status-${tone}`} />
-                        {label}
-                      </span>
+                      {/* "Idle" would read as usable on a printer that isn't open to you. */}
+                      {!closed(t) && (
+                        <span className={`printer-state tone-${tone}`}>
+                          <span className={`status-dot status-${tone}`} />
+                          {label}
+                        </span>
+                      )}
                     </Radio>
                     {!!offers?.length && <span className="target-side">{offers}</span>}
                   </div>

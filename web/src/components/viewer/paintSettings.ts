@@ -26,9 +26,9 @@ export const DEFAULT_PAINT: PaintSettings = {
   overhangDeg: 0,
 };
 
-export const PAINT_TOOLS: { kind: PaintKind; label: string; key: string }[] = [
-  { kind: "color", label: "Colour", key: "N" },
-  { kind: "supports", label: "Supports", key: "L" },
-  { kind: "seam", label: "Seam", key: "P" },
-  { kind: "fuzzy", label: "Fuzzy skin", key: "H" },
+export const PAINT_TOOLS: { kind: PaintKind; label: string; key: string; tip: string }[] = [
+  { kind: "color", label: "Colour", key: "N", tip: "Paint parts of the model in another filament" },
+  { kind: "supports", label: "Supports", key: "L", tip: "Paint where supports go or stay off" },
+  { kind: "seam", label: "Seam", key: "P", tip: "Paint where the seam goes" },
+  { kind: "fuzzy", label: "Fuzzy skin", key: "H", tip: "Paint where the surface gets a rough, fuzzy texture" },
 ];

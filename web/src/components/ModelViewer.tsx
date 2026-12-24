@@ -1727,7 +1727,7 @@ export default function ModelViewer({
             </Tip>
             <span className="toolbar-sep" />
             {PAINT_TOOLS.map((t) => (
-              <Tip key={t.kind} text={`Paint ${t.label.toLowerCase()} on the selected model`}>
+              <Tip key={t.kind} text={t.tip}>
                 <button
                   className={painting === t.kind ? "active" : ""}
                   disabled={!selected}

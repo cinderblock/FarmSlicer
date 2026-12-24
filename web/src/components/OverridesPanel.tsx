@@ -117,7 +117,7 @@ export default function OverridesPanel({
                   }),
                 });
                 if (res.ok) {
-                  setSaveMsg("Saved!");
+                  setSaveMsg("Saved");
                   setTimeout(() => setSaving(false), 1200);
                 } else {
                   const data = await res.json().catch(() => ({}));
@@ -138,7 +138,7 @@ export default function OverridesPanel({
             <p
               className="hint"
               style={{
-                color: saveMsg === "Saved!" ? "var(--success)" : "var(--error)",
+                color: saveMsg === "Saved" ? "var(--success)" : "var(--error)",
               }}
             >
               {saveMsg}

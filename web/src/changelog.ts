@@ -27,7 +27,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     highlights: [
       "On the Slice page, you can drag a part into a hole in another part, or under an arch, and slice them together. Parts count as overlapping only when they actually touch. Arrange and Fill still keep parts clear of each other's outlines.",
     ],
-    fixes: "Painted colours, supports, and seams from a 3MF file stay intact when you open a paint tool.",
+    fixes: "Painted colours, supports, and seams from a 3MF file stay intact when you open a paint tool. When you print, a printer that isn't open to you no longer shows as idle. The support material choice and the painting tools say more plainly what they do.",
   },
   {
     id: "2026-12-23d",

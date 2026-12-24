@@ -126,7 +126,7 @@ export default function SupportsPanel({
             }
             options={[
               { id: "same", label: "Same as the part" },
-              { id: "separate", label: "Interface only", detail: "Support material where supports touch the part" },
+              { id: "separate", label: "Separate material", detail: "A support filament where supports touch the part" },
             ]}
           />
           {interfaces.length === 0 && part && (

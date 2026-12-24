@@ -365,5 +365,6 @@ server-only slice, so browser-kept models need no special case.
     `plans/title-tooltips.md`. The 3D view's and the preview's controls:
     `plans/viewer-controls.md`.
   - [x] Pushed as 66ce940; CI passed.
+  - [x] A second Neon review (its quota had run out) came in 2026-12-24. Taken: no live state on closed printers in Print, "Separate material" for supports, a tip per paint tool, "Saved". Its clipped scale boxes were already fixed (4a6202f). Not taken: "centre" on the buttons, the dot where printer lines wrap.
 - [ ] 2027-01-04: a scheduled thread looks at how A was used and recommends
   whether to plan B.
