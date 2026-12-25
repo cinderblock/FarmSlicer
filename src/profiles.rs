@@ -159,10 +159,13 @@ impl ProfileStore {
                 if !entry.1.contains(variant) {
                     entry.1.push(variant.clone());
                 }
-                model_variants
-                    .entry(model_name.clone())
-                    .or_default()
-                    .insert(variant.clone(), m.name.clone());
+                let variants = model_variants.entry(model_name.clone()).or_default();
+                let replace = variants
+                    .get(variant)
+                    .map_or(true, |current| variant_preference(&m.name) < variant_preference(current));
+                if replace {
+                    variants.insert(variant.clone(), m.name.clone());
+                }
             }
         }
 
@@ -337,11 +340,12 @@ impl ProfileStore {
     pub fn resolve_machine_variant(&self, model: &str, nozzle: &str) -> Option<String> {
         self.machines
             .iter()
-            .find(|m| {
+            .filter(|m| {
                 m.instantiable
                     && m.printer_model.as_deref() == Some(model)
                     && m.printer_variant.as_deref() == Some(nozzle)
             })
+            .min_by(|a, b| variant_preference(&a.name).cmp(&variant_preference(&b.name)))
             .map(|m| m.name.clone())
     }
 
@@ -807,6 +811,15 @@ fn common_prefix(strings: &[String]) -> String {
     strings[0][..len].trim_end().to_string()
 }
 
+/// Some printers offer a High-Speed profile beside the plain one for the
+/// same nozzle (Sovol SV06 0.4: normal and High-Speed): the plain profile is
+/// the default. Ties break on the name so the choice is stable.
+fn variant_preference(name: &str) -> (bool, &str) {
+    let lower = name.to_ascii_lowercase();
+    let high_speed = lower.contains("high-speed") || lower.contains("high speed");
+    (high_speed, name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -828,6 +841,24 @@ mod tests {
         assert_eq!(store.resolve_machine_variant("Prusa MK4S", "0.4").as_deref(), Some("Prusa MK4S 0.4 nozzle"));
         let model = store.machine_models().iter().find(|m| m.name == "Prusa MK4S").unwrap();
         assert_eq!(model.variants.get("0.4").map(String::as_str), Some("Prusa MK4S 0.4 nozzle"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn plain_nozzle_profile_beats_high_speed_variant() {
+        let root = std::env::temp_dir().join(format!("farmslicer-sv06-{}", uuid::Uuid::new_v4()));
+        write(&root, "Sovol/machine/a.json", json!({
+            "type": "machine", "name": "Sovol SV06 0.4 nozzle", "instantiation": "true",
+            "printer_model": "Sovol SV06", "nozzle_diameter": ["0.4"]
+        }));
+        write(&root, "Sovol/machine/z.json", json!({
+            "type": "machine", "name": "Sovol SV06 0.4 High-Speed nozzle", "instantiation": "true",
+            "printer_model": "Sovol SV06", "nozzle_diameter": ["0.4"]
+        }));
+        let store = ProfileStore::load(&root);
+        assert_eq!(store.resolve_machine_variant("Sovol SV06", "0.4").as_deref(), Some("Sovol SV06 0.4 nozzle"));
+        let model = store.machine_models().iter().find(|m| m.name == "Sovol SV06").unwrap();
+        assert_eq!(model.variants.get("0.4").map(String::as_str), Some("Sovol SV06 0.4 nozzle"));
         std::fs::remove_dir_all(root).unwrap();
     }
 
