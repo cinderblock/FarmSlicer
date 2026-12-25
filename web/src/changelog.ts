@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-24",
+    date: "2026-12-24",
+    title: "Place parts in holes and under arches",
+    highlights: [
+      "On the Slice page, you can drag a part into a hole in another part, or under an arch, and slice them together. Parts count as overlapping only when they actually touch. Arrange and Fill still keep parts clear of each other's outlines.",
+    ],
+  },
+  {
     id: "2026-12-23d",
     date: "2026-12-23",
     title: "Light 3D views",

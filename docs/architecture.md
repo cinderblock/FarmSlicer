@@ -636,8 +636,9 @@ moves or removes a module updates its entry here in the same commit.
   coordinates with the origin at the bed centre: `part.ts` (`PartShape`: a
   loaded model, its convex hull (capped input, see the file) and overhang
   cache, shared by copies; `Part`: one copy's placement, fit against the bed,
-  look), `layout.ts` (footprints = 2D hulls, overlap by separating axes, free
-  spots for Duplicate/Add/Fill, shelf-packing Arrange and `arrangeOnPlates`
+  look), `layout.ts` (footprints = 2D hulls, kept apart by separating axes;
+  parts overlap only if their meshes do too, `collide.ts`, so a part may stand
+  in another's hole; free spots for Duplicate/Add/Fill, shelf-packing Arrange and `arrangeOnPlates`
   for what one plate can't hold), `overhangs.ts` (faces under the support
   threshold off the plate, points that start in mid-air; the amber/red
   overlay), `Bed.tsx`, `drag.ts` (pointer rays, snapping, dragging a part),

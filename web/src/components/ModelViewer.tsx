@@ -7,7 +7,7 @@ import type { PlateLayout } from "../engine/types";
 import Bed from "./viewer/Bed";
 import { FaceTool, MoveGizmo, RotateGizmo } from "./viewer/Gizmo";
 import { useBodyDrag, type GizmoProps, type Guide, type Tool } from "./viewer/drag";
-import { arrange, arrangeOnPlates, fillCopies, findFreeSpot, overlapping } from "./viewer/layout";
+import { arrange, arrangeOnPlates, crowded, fillCopies, findFreeSpot, overlapping } from "./viewer/layout";
 
 /** Room kept round a piece cut to fit (mm): the skirt, a brim. */
 const FIT_MARGIN = 6;
@@ -1007,7 +1007,7 @@ export default function ModelViewer({
     const placed = [...rest];
     for (const p of added) {
       const others = placed.filter((q) => q.plate === p.plate);
-      if (overlapping([...others, p]).has(p)) {
+      if (crowded(p, others)) {
         const spot = findFreeSpot(p, others, shape);
         if (spot) p.setCenter(spot.x, spot.y);
       }

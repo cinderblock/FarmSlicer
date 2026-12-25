@@ -2,10 +2,13 @@
 // a new copy fits, and packing them all (Arrange), onto more plates when one
 // isn't enough. Footprints are the 2D
 // convex hulls of the parts' rotated convex hulls: exact for convex parts,
-// a safe outline for the rest. Everything here is in scene coordinates (the
-// bed centre is the origin).
+// a safe outline for the rest. Finding room keeps clear of whole footprints;
+// whether parts overlap is up to their meshes (collide.ts), so one can be put
+// in another's hole by hand. Everything here is in scene coordinates (the bed
+// centre is the origin).
 
 import * as THREE from "three";
+import { partsMeet } from "./collide";
 import { insidePolygon, type Part, type SceneBed } from "./part";
 
 /** Gap kept between parts by Duplicate, Fill and Arrange (mm). */
@@ -94,17 +97,23 @@ export function overlaps(a: Footprint, b: Footprint, gap = OVERLAP_EPSILON): boo
   return true;
 }
 
-/** The parts that overlap another one. */
+/** The parts that run into another one: footprints first (cheap), then the meshes. */
 export function overlapping(parts: Part[]): Set<Part> {
   const prints = parts.map(footprint);
   const out = new Set<Part>();
   for (let i = 0; i < parts.length; i++)
     for (let j = i + 1; j < parts.length; j++)
-      if (overlaps(prints[i], prints[j])) {
+      if (overlaps(prints[i], prints[j]) && partsMeet(parts[i], parts[j])) {
         out.add(parts[i]);
         out.add(parts[j]);
       }
   return out;
+}
+
+/** Is the part within the footprint of one of `others` (even if only in its hole)? */
+export function crowded(part: Part, others: Part[]): boolean {
+  const own = footprint(part);
+  return others.some((o) => overlaps(own, footprint(o)));
 }
 
 /** Is the footprint on the bed (every hull point inside the bed polygon)? */
