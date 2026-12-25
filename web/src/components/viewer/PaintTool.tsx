@@ -11,8 +11,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { acceleratedRaycast, computeBoundsTree } from "three-mesh-bvh";
+import { acceleratedRaycast } from "three-mesh-bvh";
 import { BLOCKER, ENFORCER, PaintLayer, type Cursor, type PaintKind } from "../../model/paint";
+import { boundsTree } from "./collide";
 import type { PaintChange } from "./history";
 import type { Brush, PaintSettings } from "./paintSettings";
 import { filamentColor, meshInfo, type Part } from "./part";
@@ -165,8 +166,7 @@ function paintable(part: Part): THREE.Mesh[] {
     const mesh = o as THREE.Mesh;
     const info = meshInfo(mesh);
     if (!mesh.isMesh || info?.role !== "volume" || info.volumeType !== "part") return;
-    const geo = mesh.geometry as THREE.BufferGeometry & { boundsTree?: unknown };
-    if (!geo.boundsTree) (computeBoundsTree as (this: THREE.BufferGeometry) => void).call(geo);
+    boundsTree(mesh.geometry);
     mesh.raycast = acceleratedRaycast;
     out.push(mesh);
   });
