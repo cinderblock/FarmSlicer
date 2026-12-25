@@ -160,9 +160,8 @@ impl ProfileStore {
                     entry.1.push(variant.clone());
                 }
                 let variants = model_variants.entry(model_name.clone()).or_default();
-                let replace = variants
-                    .get(variant)
-                    .map_or(true, |current| variant_preference(&m.name) < variant_preference(current));
+                let preference = |name| variant_preference(model_name, variant, name);
+                let replace = variants.get(variant).is_none_or(|current| preference(&m.name) < preference(current));
                 if replace {
                     variants.insert(variant.clone(), m.name.clone());
                 }
@@ -345,8 +344,9 @@ impl ProfileStore {
                     && m.printer_model.as_deref() == Some(model)
                     && m.printer_variant.as_deref() == Some(nozzle)
             })
-            .min_by(|a, b| variant_preference(&a.name).cmp(&variant_preference(&b.name)))
-            .map(|m| m.name.clone())
+            .map(|m| &m.name)
+            .min_by_key(|name| variant_preference(model, nozzle, name))
+            .cloned()
     }
 
     fn vendor_for_machine(&self, machine_name: &str) -> Option<&str> {
@@ -811,13 +811,16 @@ fn common_prefix(strings: &[String]) -> String {
     strings[0][..len].trim_end().to_string()
 }
 
-/// Some printers offer a High-Speed profile beside the plain one for the
-/// same nozzle (Sovol SV06 0.4: normal and High-Speed): the plain profile is
-/// the default. Ties break on the name so the choice is stable.
-fn variant_preference(name: &str) -> (bool, &str) {
+/// Which of a model's profiles for the same nozzle is the default (the
+/// smallest wins). The one named after the model comes first: Sovol's SV06
+/// has a High-Speed one beside it, and Wanhao's D12 500 PRO M2 DIRECT profile
+/// names the SMARTPAD model as its own. Then any that isn't High-Speed, then
+/// by name, which puts Volumic's "EXO42 IDRE (0.4 nozzle)" before its COPY
+/// and MIRROR MODE ones.
+fn variant_preference<'a>(model: &str, nozzle: &str, name: &'a str) -> (bool, bool, &'a str) {
     let lower = name.to_ascii_lowercase();
     let high_speed = lower.contains("high-speed") || lower.contains("high speed");
-    (high_speed, name)
+    (name != format!("{model} {nozzle} nozzle"), high_speed, name)
 }
 
 #[cfg(test)]
@@ -859,6 +862,39 @@ mod tests {
         assert_eq!(store.resolve_machine_variant("Sovol SV06", "0.4").as_deref(), Some("Sovol SV06 0.4 nozzle"));
         let model = store.machine_models().iter().find(|m| m.name == "Sovol SV06").unwrap();
         assert_eq!(model.variants.get("0.4").map(String::as_str), Some("Sovol SV06 0.4 nozzle"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Every vendor model in OrcaSlicer 2.4.2 with several profiles for one nozzle, besides the SV06.
+    #[test]
+    fn the_models_own_profile_is_the_default() {
+        let root = std::env::temp_dir().join(format!("farmslicer-variants-{}", uuid::Uuid::new_v4()));
+        let cases = [
+            ("D12 500 PRO SMARTPAD DIRECT", "D12 500 PRO SMARTPAD DIRECT 0.4 nozzle", &["D12 500 PRO M2 DIRECT 0.4 nozzle"][..]),
+            (
+                "EXO42 IDRE",
+                "EXO42 IDRE (0.4 nozzle)",
+                &["EXO42 IDRE COPY MODE (0.4 nozzle)", "EXO42 IDRE MIRROR MODE (0.4 nozzle)"],
+            ),
+            (
+                "Co Print ChromaSet",
+                "Co Print ChromaSet 0.4 nozzle",
+                &["Co Print ChromaSet 0.4 nozzle - Ender-3 V3", "Co Print ChromaSet 0.4 nozzle fast"],
+            ),
+        ];
+        for (model, own, others) in cases {
+            for name in others.iter().chain([&own]) {
+                write(&root, &format!("Vendor/machine/{name}.json"), json!({
+                    "type": "machine", "name": name, "instantiation": "true",
+                    "printer_model": model, "printer_variant": "0.4"
+                }));
+            }
+        }
+        let store = ProfileStore::load(&root);
+        for (model, own, _) in cases {
+            assert_eq!(store.resolve_machine_variant(model, "0.4").as_deref(), Some(own));
+            assert_eq!(store.machine_model(model).unwrap().variants["0.4"], own);
+        }
         std::fs::remove_dir_all(root).unwrap();
     }
 
