@@ -39,7 +39,7 @@ pub struct Db {
     conn: Mutex<Connection>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
 pub struct Printer {
     pub id: String,
     pub name: String,

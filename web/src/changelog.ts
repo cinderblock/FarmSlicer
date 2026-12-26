@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-26",
+    date: "2026-12-26",
+    title: "High-flow Prusa printers accept standard-nozzle files",
+    highlights: [
+      "Prusa MK4S, CORE One, and CORE One L printers with a high-flow (HF) nozzle now accept files sliced for a standard nozzle. High-flow files still need a high-flow printer, and FarmSlicer now gives a clearer reason when a standard printer refuses them.",
+    ],
+  },
+  {
     id: "2026-12-24",
     date: "2026-12-24",
     title: "Place parts in holes and under arches",

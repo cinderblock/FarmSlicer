@@ -123,8 +123,11 @@ fn model_problem(store: &ProfileStore, printer: &Printer, plate: &Plate) -> Opti
     if prusa_mk4_mismatch(want, have) {
         return Some(format!("sliced for {want}; {} is {}", printer.name, with_article(have)));
     }
-    if prusa_mk4_variant(want).is_some() && prusa_mk4_variant(want) == prusa_mk4_variant(have) {
-        return None;
+    if same_prusa(want, have) {
+        // A high-flow nozzle prints standard G-code; the other way round
+        // underextrudes, and Orca's G-code doesn't tell the printer to check.
+        return (prusa_high_flow(want).1 && !prusa_high_flow(have).1)
+            .then(|| format!("sliced for a high-flow nozzle; {} is set to a standard nozzle", printer.name));
     }
     if have.is_empty() || want.eq_ignore_ascii_case(have) || store.machine_model(want).is_none() {
         return None;
@@ -132,8 +135,25 @@ fn model_problem(store: &ProfileStore, printer: &Printer, plate: &Plate) -> Opti
     Some(format!("sliced for {want}; {} is {}", printer.name, with_article(have)))
 }
 
+/// OrcaSlicer lists a Prusa with a high-flow nozzle as a model of its own
+/// ("Prusa MK4S HF"): the printer's name, and whether it's that one.
+fn prusa_high_flow(name: &str) -> (&str, bool) {
+    let name = name.trim();
+    match name.strip_suffix(" HF") {
+        Some(base) if base.starts_with("Prusa ") => (base, true),
+        _ => (name, false),
+    }
+}
+
+/// The same Prusa printer, whichever nozzle it has.
+fn same_prusa(want: &str, have: &str) -> bool {
+    let ((a, a_hf), (b, b_hf)) = (prusa_high_flow(want), prusa_high_flow(have));
+    let variant = prusa_mk4_variant(a);
+    (variant.is_some() && variant == prusa_mk4_variant(b)) || ((a_hf || b_hf) && a.eq_ignore_ascii_case(b))
+}
+
 fn prusa_mk4_variant(name: &str) -> Option<&'static str> {
-    match name.trim().to_ascii_lowercase().as_str() {
+    match prusa_high_flow(name).0.to_ascii_lowercase().as_str() {
         "mk4" | "mk4is" | "prusa mk4" | "original prusa mk4" | "original prusa mk4 input shaper" => Some("MK4"),
         "mk4s" | "mk4sis" | "prusa mk4s" | "original prusa mk4s" | "original prusa mk4s input shaper" => Some("MK4S"),
         _ => None,
@@ -865,6 +885,33 @@ mod tests {
         assert!(!prusa_mk4_mismatch("MK4IS", "Prusa MK4"));
         assert!(!prusa_mk4_mismatch("Prusa MK4", "Prusa MK4"));
         assert!(!prusa_mk4_mismatch("unknown", "Prusa MK4"));
+    }
+
+    #[test]
+    fn high_flow_prusas_print_standard_gcode_but_not_the_reverse() {
+        let root = std::env::temp_dir().join(format!("farmslicer-prusa-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+        let store = ProfileStore::load(&root);
+        let problem = |want: &str, have: &str| {
+            let printer = Printer { name: "Left".into(), machine_profile: have.into(), ..Default::default() };
+            let plate = Plate { printer_model: Some(want.into()), ..plate(vec![]) };
+            model_problem(&store, &printer, &plate)
+        };
+        for model in ["Prusa MK4S", "Prusa CORE One", "Prusa CORE One L"] {
+            let hf = format!("{model} HF");
+            assert_eq!(problem(model, &hf), None);
+            assert_eq!(problem(&hf, &hf), None);
+            assert_eq!(
+                problem(&hf, model).as_deref(),
+                Some("sliced for a high-flow nozzle; Left is set to a standard nozzle")
+            );
+        }
+        // PrusaSlicer's names, and another model's G-code.
+        assert_eq!(problem("MK4S", "Prusa MK4S HF"), None);
+        assert!(problem("MK4IS", "Prusa MK4S HF").is_some());
+        assert!(problem("Prusa MK4S HF", "Prusa MK4").is_some());
+        assert!(!same_prusa("Prusa CORE One HF", "Prusa CORE One L"));
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     fn tray(slot: i64, material: &str, color: &str) -> Tray {
