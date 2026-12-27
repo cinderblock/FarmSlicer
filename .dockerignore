@@ -20,7 +20,6 @@ extern/OrcaSlicer/build
 extern/OrcaSlicer/build-*
 extern/OrcaSlicer/deps/build
 extern/OrcaSlicer/deps/build-*
-extern/OrcaSlicer/deps/DL_CACHE
 extern/OrcaSlicer/sandboxes
 extern/OrcaSlicer/tests
 extern/OrcaSlicer/localization

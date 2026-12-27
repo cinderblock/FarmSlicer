@@ -759,6 +759,9 @@ moves or removes a module updates its entry here in the same commit.
 - `build.rs` — compiles the bridge + slice_core, links ~50 static libs
 - `Dockerfile`, `.dockerignore`, `docker/cmake-stubs/` — the image
 - `.github/workflows/build.yml` — check → wasm → image (registry build cache)
+- `.github/workflows/release.yml` — a version tag promotes an image build.yml made
+  and drafts the release (`docs/releases/<version>.md`), with the complete source
+  from `scripts/source-bundle.sh`; `tests/image-smoke.mjs` tries the image first
 - `extern/OrcaSlicer/` — submodule @ v2.4.2 (libslic3r + 11k vendor profiles)
 - `data/` — runtime (gitignored): SQLite db, models, G-code
 - `tests/` — API end-to-end tests (`run-e2e.sh`, `lib.mjs`, `*-e2e.mjs`: one

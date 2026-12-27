@@ -102,6 +102,11 @@ there, which deploys it. Rollback: revert the pin commit. The old SSH
 `deploy.sh` skill is gone on purpose. A push that changes only Markdown,
 `plans/` or `issues/` doesn't start CI.
 
+**Releases** are apart from that: a `v<version>` tag gives an image CI already
+built a version number (README, "Releasing"; `plans/first-release.md`). Pushing a
+tag and publishing the draft each need the maintainer's yes. `:stable` is the
+newest release; `:latest` follows master, and production follows `:latest`.
+
 ## Architecture
 
 - Rust handles HTTP, job queue, database, profile resolution; libslic3r does

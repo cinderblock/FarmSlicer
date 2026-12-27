@@ -304,20 +304,37 @@ says what you can do with them (forks get their own name).
 
 ## Running it
 
-Run the container image CI builds (`ghcr.io/cinderblock/farmslicer`:
-`:latest`, or `:<commit>` to pin one). Host networking lets it discover
+Run the container image on 64-bit x86 Linux (Docker Desktop on an Intel or AMD
+computer is fine for a try-out). `ghcr.io/cinderblock/farmslicer:stable` is the
+newest [release](https://github.com/cinderblock/FarmSlicer/releases), and a
+version such as `:0.1.0` stays on that one. `:latest` is newer than any release: every change on master, as
+soon as its tests pass. Host networking lets it discover
 printers (multicast doesn't cross Docker's bridge); without it, add
 printers by address and publish the port (`-p 9337:9337`). Set
 `FARMSLICER_ORIGINS` to the address people open it at, and put HTTPS in
-front of it: passkeys, browser slicing and notifications need a secure
-context (`localhost` counts as one).
+front of it: passkeys, browser slicing, and notifications need it (except at
+`localhost`, for a try-out).
 
 ```bash
-docker run -d --name farmslicer --network host \
+docker run -d --name farmslicer --restart unless-stopped --network host \
   -e FARMSLICER_ORIGINS=https://farm.example.com \
   -v farmslicer_data:/app/data \
-  ghcr.io/cinderblock/farmslicer:latest
+  ghcr.io/cinderblock/farmslicer:stable
 ```
+
+Everything is kept in the `farmslicer_data` volume. Going back to an older
+version doesn't undo an update's database changes, so before updating, stop
+FarmSlicer and copy the volume:
+
+```bash
+docker stop farmslicer
+docker run --rm -v farmslicer_data:/data -v "$PWD":/backup ubuntu \
+  tar czf /backup/farmslicer-data.tar.gz -C /data .
+```
+
+Then pull the new image (`docker pull ghcr.io/cinderblock/farmslicer:stable`),
+remove the old container (`docker rm farmslicer`), and start it again with the
+first command.
 
 The maintainer's own farm runs the same image from the ops repo on
 `buildhost` (see [Deploying](#deploying)).
@@ -580,6 +597,10 @@ what the printers do next (the queue).
 
 ## Building
 
+Each release has its complete source attached (`farmslicer-<version>-source.tar.xz`),
+with OrcaSlicer and the C++ libraries' own archives; `SOURCE-BUNDLE.txt` in it
+says how to build that.
+
 Everything heavy is in the `Dockerfile` (five stages: OrcaSlicer deps →
 libslic3r → frontend → Rust server → runtime). A cold build is about an hour on
 a 24-core machine because OrcaSlicer's third-party deps (Boost, TBB, OCCT,
@@ -653,6 +674,29 @@ builds the image and pushes `ghcr.io/cinderblock/farmslicer:<sha>` and
 (`servers/buildhost/stacks/farmslicer/pin.json`). Renovate there moves the pin
 to `:latest` once that image boots, which deploys it, so **a push to master
 ships by itself**. To deploy sooner, paste the `pin.json` from the run summary.
+
+## Releasing
+
+A release is an image CI already built and tested on master, with a version
+number (`.github/workflows/release.yml`). Nothing is rebuilt.
+
+1. In one commit on master, set `version` in `Cargo.toml` (and run
+   `cargo update --workspace` for `Cargo.lock`), and write
+   `docs/releases/<version>.md`. What changed since the last release is in
+   `web/src/changelog.ts`.
+2. Wait for that commit's "Build image" run to pass. Then run the "Release"
+   workflow by hand on master: it rehearses everything and publishes nothing.
+3. Tag the commit: `git tag -a v<version> -m "FarmSlicer <version>"` and
+   `git push origin v<version>`. The workflow checks the image again, tags it
+   `:<version>`, and drafts a GitHub release with the notes and the complete
+   source.
+4. Read the draft and publish it. That moves `:stable` to it, unless a newer
+   release exists.
+
+Versions are [SemVer](https://semver.org/), and 0.x for now: a minor version may
+change settings or the API, and its notes say so; a patch only fixes things. The
+app itself still names its commit, not the version; the release says which commit
+it was built from.
 
 ## API
 

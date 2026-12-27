@@ -12,6 +12,8 @@
 #   web        the React frontend (Vite) → dist/web.
 #   server     the Rust server, linking libslic3r through the cxx bridge.
 #   runtime    ubuntu + the binary + static assets + OrcaSlicer profiles.
+# and one the image doesn't use: orca-sources, the archives orca-deps is built
+# from, for a release's source bundle (scripts/source-bundle.sh).
 #
 # Build:   docker build -t farmslicer .
 # Run:     docker run -p 9337:9337 -v farmslicer_data:/app/data farmslicer
@@ -45,7 +47,8 @@ COPY extern/OrcaSlicer/deps deps
 # ones only the wxWidgets GUI needs. OpenSSL (1.1.1) and curl are left out too:
 # headless libslic3r uses no curl, and from OpenSSL only MD5, which a standalone
 # header gives it (cxx/shims, see the libslic3r stage). CMAKE_POLICY_VERSION_MINIMUM
-# keeps old third-party CMakeLists configuring under CMake >= 4.
+# keeps old third-party CMakeLists configuring under CMake >= 4. orca-sources
+# below picks the same targets: change both.
 RUN cmake -S deps -B deps/build -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     && targets="$(make -C deps/build -s help | grep -o 'dep_[A-Za-z0-9_]*' | sort -u \
@@ -53,6 +56,27 @@ RUN cmake -S deps -B deps/build -DCMAKE_BUILD_TYPE=Release \
     && echo "building: $targets" \
     && make -C deps/build -j"${JOBS:-$(nproc)}" $targets \
     && rm -rf deps/build/dep_* deps/build/DL_CACHE
+
+# ---------------------------------------------------------------------------
+# The source archives of everything orca-deps builds, downloaded and checked
+# (OrcaSlicer pins their hashes), not built:
+#   docker build --target orca-sources --output extern/OrcaSlicer/deps .
+# writes extern/OrcaSlicer/deps/DL_CACHE, which orca-deps then builds from
+# instead of downloading.
+FROM cxx-base AS orca-sources-fetch
+WORKDIR /orca
+COPY extern/OrcaSlicer/deps deps
+RUN cmake -S deps -B deps/build -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+    && targets="$(make -C deps/build -s help | grep -o 'dep_[A-Za-z0-9_]*' | sort -u \
+            | grep -v -E '^dep_(wxWidgets|GLEW|GLFW|OpenCSG|WebView2|OpenSSL|CURL)$')" \
+    && test -n "$targets" \
+    && echo "$targets" | xargs -P 8 -I{} cmake -P deps/build/{}-prefix/src/{}-stamp/download-{}.cmake \
+    && find deps/DL_CACHE -type d -empty -delete \
+    && for t in $targets; do test -n "$(ls "deps/DL_CACHE/${t#dep_}")" || exit 1; done
+
+FROM scratch AS orca-sources
+COPY --from=orca-sources-fetch /orca/deps/DL_CACHE /DL_CACHE
 
 # ---------------------------------------------------------------------------
 FROM cxx-base AS libslic3r

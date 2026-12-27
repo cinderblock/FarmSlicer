@@ -1,0 +1,200 @@
+name: Release
+
+# A release is an image that build.yml already built and tested on master, given a
+# version number: nothing is rebuilt. How to cut one: README.md, "Releasing".
+#
+#   run by hand on master   a rehearsal: every check and the source bundle, nothing
+#                           published
+#   push the tag v<version> the same, then tags the image :<version> and drafts the
+#                           GitHub release, for a person to read and publish
+#   publish the draft       moves :stable to it
+#
+# :latest is build.yml's: it follows master, and production follows it.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+  release:
+    types:
+      - published
+
+env:
+  IMAGE: ghcr.io/cinderblock/farmslicer
+  GH_TOKEN: ${{ github.token }}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      digest: ${{ steps.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: The version, its notes, and the tag agree
+        id: version
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          echo "Cargo.toml says $version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml says $version"; exit 1
+          fi
+          if [[ ! -s "docs/releases/$version.md" ]]; then
+            echo "::error::docs/releases/$version.md is missing: write the release notes first"; exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::$GITHUB_SHA isn't on master"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # build.yml pushes the image before testing it, so the image being there
+      # isn't enough: its whole run has to have passed.
+      - name: The commit's image was built and passed its tests
+        id: image
+        run: |
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&branch=master&status=success" --jq .total_count)"
+          if [[ "$passed" == 0 ]]; then
+            echo "::error::No green 'Build image' run on master for $GITHUB_SHA. A commit that only changes Markdown has none: run 'Build image' by hand on master, or tag the commit before it."; exit 1
+          fi
+          digest="$(docker buildx imagetools inspect "$IMAGE:$GITHUB_SHA" --format '{{.Manifest.Digest}}')"
+          docker pull -q "$IMAGE@$digest"
+          revision="$(docker image inspect "$IMAGE@$digest" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')"
+          if [[ "$revision" != "$GITHUB_SHA" ]]; then
+            echo "::error::$IMAGE:$GITHUB_SHA was built from $revision"; exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: A new install works (accounts, and slices for three makes of printer)
+        run: |
+          docker run -d --name farmslicer -p 127.0.0.1:9337:9337 "$IMAGE@${{ steps.image.outputs.digest }}"
+          curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:9337/api/health
+          node tests/image-smoke.mjs http://localhost:9337 || { docker logs farmslicer; exit 1; }
+
+  source:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Pack the complete source
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)"
+          scripts/source-bundle.sh "$version" "$RUNNER_TEMP/source"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: source
+          path: ${{ runner.temp }}/source
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  draft:
+    if: github.event_name == 'push'
+    needs: [check, source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      DIGEST: ${{ needs.check.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: source
+          path: ${{ runner.temp }}/source
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # Safe to run again, until the release is published.
+      - name: Tag the image and draft the release
+        run: |
+          state="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null || echo none)"
+          if [[ "$state" == false ]]; then
+            echo "::error::$GITHUB_REF_NAME is already published: releases don't change, cut a new one"; exit 1
+          fi
+
+          docker buildx imagetools create --tag "$IMAGE:$VERSION" "$IMAGE@$DIGEST"
+          tagged="$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{.Manifest.Digest}}')"
+          if [[ "$tagged" != "$DIGEST" ]]; then
+            echo "::error::$IMAGE:$VERSION is $tagged, not the tested $DIGEST"; exit 1
+          fi
+
+          notes="$RUNNER_TEMP/notes.md"
+          {
+            cat "docs/releases/$VERSION.md"
+            echo
+            echo "---"
+            echo
+            echo "Built from $GITHUB_SHA. Image digest: \`$DIGEST\`"
+          } > "$notes"
+          kind=(--prerelease=false)
+          if [[ "$VERSION" == *-* ]]; then kind=(--prerelease); fi
+          if [[ "$state" == none ]]; then
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag "${kind[@]}" \
+              --title "FarmSlicer $VERSION" --notes-file "$notes" "$RUNNER_TEMP"/source/*
+          else
+            gh release edit "$GITHUB_REF_NAME" --draft "${kind[@]}" \
+              --title "FarmSlicer $VERSION" --notes-file "$notes"
+            gh release upload "$GITHUB_REF_NAME" --clobber "$RUNNER_TEMP"/source/*
+          fi
+          {
+            echo "### FarmSlicer $VERSION is drafted"
+            echo
+            echo "Read it on the [releases page](https://github.com/$GITHUB_REPOSITORY/releases) and publish it. That moves \`$IMAGE:stable\` to it."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  stable:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Point :stable at the newest release
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          newest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          if [[ "$newest" != "$TAG" ]]; then
+            echo "::notice::$TAG isn't the newest release ($newest is), so :stable stays"; exit 0
+          fi
+          docker buildx imagetools create --tag "$IMAGE:stable" "$IMAGE:${TAG#v}"
+          docker buildx imagetools inspect "$IMAGE:stable"

@@ -16,6 +16,8 @@ name: Build image
 #   2. Renovate in ops moves pin.json to :latest's digest on its next run,
 #      once the image boots there (or edit it by hand), which deploys it
 #
+# Releases are separate: release.yml gives an image built here a version number.
+#
 # This repo has no self-hosted runner and no access to buildhost.
 on:
   push:
@@ -222,6 +224,9 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.licenses=AGPL-3.0-or-later
+            org.opencontainers.image.title=FarmSlicer
+            org.opencontainers.image.description=Self-hosted slicer and 3D print-farm manager
+            org.opencontainers.image.version=${{ github.sha }}
           # The web app's version (version.json, error reports) is this commit.
           build-args: |
             GIT_SHA=${{ github.sha }}

@@ -59,8 +59,9 @@ Parts adapted from other AGPL work, which stay AGPL whatever happens to the rest
   and URLs.
 - **A source bundle per release.** Upstream tarball URLs can disappear, so publish
   the repository at the tag, the submodule, and the downloaded dependency archives
-  (Orca's `DL_CACHE` and `wasm/toolchain`'s downloads) with each release. Not done
-  yet: there has been no release.
+  (Orca's `DL_CACHE` and `wasm/toolchain`'s downloads) with each release.
+  `scripts/source-bundle.sh` makes it and `release.yml` attaches it. There has been
+  no release yet (`plans/first-release.md`).
 - **Third-party notices**, in the image and in `dist/web`
   (`plans/licence-paperwork.md`).
 

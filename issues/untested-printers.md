@@ -14,6 +14,7 @@ resume, stop.
 | --- | --- | --- |
 | Bambu Lab X1 Carbon | Bambu | 2026-12-18: videos of prints (finding, playing, and seeking recordings; a timelapse on the X1C). 2026-10-12: status, AMS trays, camera (RTSPS), pictures of outside prints, sending and starting prints, stop (0300_400C → cancelled) |
 | Bambu Lab H2D | Bambu | 2026-12-18: videos of prints (finding, playing, and seeking recordings). 2026-10-12: status (both nozzles, AMS), camera (RTSPS), pictures of outside prints. No print sent yet. Untried: a multi-filament job (supports in a support material), where the AMS mapping keeps each filament on an AMS that feeds the nozzle it was given (`AmsUnit.nozzle` from bits 8-11 of the unit's `info`, as Bambu's device code reads them: 0 = right, 1 = left); FarmSlicer's nozzle choice from what's loaded (src/nozzles.rs); external spools' sides (`vir_slot` 255 = right, 254 = left) |
+| Prusa MK4, MK4S | PrusaLink | 2026-12-24, by beli-coder: prints started, but only after turning off compatibility checks, because files weren't recognised as made for the printer ([#46](https://github.com/cinderblock/FarmSlicer/issues/46)). Everything in the PrusaLink row below is still to be checked |
 
 ## Tested against real printer software, not a printer
 
