@@ -11,12 +11,12 @@ passkey only (asked 2026-10-15).
 
 ## Environment / context
 
-- Public name `https://farm.tomsawyerlabs.com`: Cloudflare-proxied CNAME to
-  the office (ops `cloudflare/config/isozilla/tomsawyerlabs.yaml`, `proxies:`)
-  → steamboat's Caddy (ops
-  `servers/steamboat/sites.d/farm.tomsawyerlabs.com.caddy`) →
-  `http://sentinel.tsl:9337` (ops `servers/sentinel/stacks/farmslicer/`,
-  host networking). LAN clients reach steamboat directly (split-horizon DNS).
+- Public name `https://farm.example.com`: Cloudflare-proxied CNAME to
+  the office (ops `cloudflare/config/ACCOUNT/example.com.yaml`, `proxies:`)
+  → proxyhost's Caddy (ops
+  `servers/proxyhost/sites.d/farm.example.com.caddy`) →
+  `http://buildhost.lan:9337` (ops `servers/buildhost/stacks/farmslicer/`,
+  host networking). LAN clients reach proxyhost directly (split-horizon DNS).
 - Today Caddy answers every request that is neither private nor on-link with
   a flat 403 ("only available on the local network"). `client_ip` honours
   `trusted_proxies` (Cloudflare), so the judgement uses the real client IP.
@@ -75,18 +75,18 @@ passkey only (asked 2026-10-15).
 6. Commit; push (maintainer's call) so CI builds the image.
 7. ops rollout, each step needing the maintainer's per-change yes:
    - **A. Caddy, LAN header only.** In
-     `servers/steamboat/sites.d/farm.tomsawyerlabs.com.caddy`, the LAN
+     `servers/proxyhost/sites.d/farm.example.com.caddy`, the LAN
      `handle` gets `request_header X-FarmSlicer-LAN 1`; the external branch
      keeps its 403 (and strips the header, harmless). The running app
      ignores the header, so nothing changes for anyone.
-   - **B. App.** `servers/sentinel/stacks/farmslicer/compose.yml` gets
+   - **B. App.** `servers/buildhost/stacks/farmslicer/compose.yml` gets
      `FARMSLICER_LAN_HEADER: X-FarmSlicer-LAN`; `pin.json` → the new image's
      digest; deploy. Verify on the LAN: sign-in works, the log says
      "remote access: requests without `x-farmslicer-lan: 1` …". Approve the
      owner (and anyone else) on the Users page.
    - **C. Caddy, open the internet path.** The external `handle` becomes
      `request_header -X-FarmSlicer-LAN` + `reverse_proxy
-     http://sentinel.tsl:9337` instead of the 403. Verify from outside
+     http://buildhost.lan:9337` instead of the 403. Verify from outside
      (phone off Wi-Fi): the sign-in page loads with the "outside the local
      network" notice, an unapproved account is refused, an approved one
      gets in, `/recover` and join links answer 403.
@@ -95,7 +95,7 @@ passkey only (asked 2026-10-15).
 
 - `/api/health` is hit by Docker's healthcheck on 127.0.0.1 without the
   header: it's public anyway, so "internet" is fine for it.
-- Direct LAN requests to `sentinel:9337` (bypassing Caddy) count as internet
+- Direct LAN requests to `buildhost:9337` (bypassing Caddy) count as internet
   once the header is configured. Harmless: passkeys don't work there anyway
   (origin ≠ RP ID).
 
@@ -122,12 +122,12 @@ passkey only (asked 2026-10-15).
 - [x] Pushed (2026-10-15); image `sha256:763fe0a2…` from `9060c11`
 - [x] ops A: Caddy LAN header (ops `ce981c8`, deployed; LAN still 200)
 - [x] ops B: compose env + pin (ops `54ae3f5`, deployed 2026-10-15 21:17
-      UTC). Verified on sentinel: log line "remote access: requests without
+      UTC). Verified on buildhost: log line "remote access: requests without
       `x-farmslicer-lan: 1` count as from the internet"; through Caddy from
       the LAN `/api/auth/status` says `remote: false`; straight to :9337
       without the header `remote: true`, no join groups, `/recover` 403.
 - [x] ops C: Caddy opens the internet path (ops `3a740df`, deployed
-      2026-10-15 21:30 UTC). Verified from jackson (outside): status
+      2026-10-15 21:30 UTC). Verified from outside: status
       `remote: true` with no join groups, a client-sent
       `X-FarmSlicer-LAN: 1` is stripped (still remote), `/` 200,
       `/api/printers` 401, recover/join/setup 403, login start 200. LAN

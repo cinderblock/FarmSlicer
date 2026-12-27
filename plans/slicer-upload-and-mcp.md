@@ -172,7 +172,7 @@ with no export and manual upload. Then let AI agents do the same, and more.
   is refused for them, as the Slice page's group picker would.
 - 2026-11-14 2:34 AM PST (10:34Z): deployed `72d2df0` on request, ahead of
   Renovate's window: ops `b4419e7e` pins it, Server Deploys run 43585814884
-  passed, `/version.json` on sentinel says `72d2df0`, and `/api/mcp`,
+  passed, `/version.json` on buildhost says `72d2df0`, and `/api/mcp`,
   `/api/mcp/tools` and the OctoPrint host answer 401 without credentials.
 - 2026-11-14: live MCP check on production, from the owner's signed-in
   Chrome on the LAN: a temporary personal key made and revoked there (it

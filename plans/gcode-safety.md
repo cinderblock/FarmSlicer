@@ -218,7 +218,7 @@ written by `src/incidents.rs`, plus a server log line each:
       `ghcr.io/cinderblock/farmslicer:12db0a1` =
       `sha256:9c80881546398c2e5751f2b62a4f784b80795440f20a88895d081b5f9fbbd493`
 - [x] Deployed `12db0a1` (approved 2026-10-13): ops `632cb73` pins
-      `sha256:9c80…d493`; ops deploy run 38464696073 green; sentinel's
+      `sha256:9c80…d493`; ops deploy run 38464696073 green; buildhost's
       `farmslicer` healthy on that digest, the site answers. (The printer
       drivers merged later into master are not in this deploy.)
 - [x] Build artifacts on buildhost and local scratch deleted (user, 2026-10-13).
@@ -232,7 +232,7 @@ written by `src/incidents.rs`, plus a server log line each:
       `ghcr.io/cinderblock/farmslicer:2b3e5b0` =
       `sha256:02988acdb433febe18043be6ee71ea4c3bc6cac096375b7d01c3695369c9b8b1`
 - [x] Deployed `2b3e5b0` (every-make check + incident log; user, 2026-10-13):
-      ops pin pushed, deploy run 38495865975 green, sentinel healthy on
+      ops pin pushed, deploy run 38495865975 green, buildhost healthy on
       `sha256:02988acd…b8b1`, the site answers.
 - [x] Incident log: `src/incidents.rs`, `gcode_incidents` table, API, Users
       page; e2e covers a check incident, a browser one, filtering, counts and

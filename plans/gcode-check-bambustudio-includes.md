@@ -56,7 +56,7 @@ The check's overall design is in `plans/gcode-safety.md`.
 - [x] Committed
 - [x] Deployed 2026-10-20: FarmSlicer `22c7a71`, image
       `sha256:9d4c60003ba1153893bd7615fa8c19c625622598a7bdcbb0bda7b4d663c844ff`,
-      ops `fe2c47f`, deploy run 39393090848 green, sentinel healthy. Startup re-check: the reported job and two others
+      ops `fe2c47f`, deploy run 39393090848 green, buildhost healthy. Startup re-check: the reported job and two others
       now clean; no job in production is blocked
 - [x] Feedback `5fb033b8` resolved with a note; `451b69fc` (one Firefox
       NetworkError on /api/discovery) won't fix. Done with a direct

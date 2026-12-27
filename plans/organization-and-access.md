@@ -314,7 +314,7 @@ Replace the single admin bit with **capabilities** granted by **roles**.
       health 200. The open questions below still stand.
 
 - [x] 2026-11-15: the three follow-ups (the user: "do all 3"). Web tsc,
-      lint and 152 tests pass; on sentinel (stub build) `cargo test` 199
+      lint and 152 tests pass; on buildhost (stub build) `cargo test` 199
       pass and every e2e suite passes, `tests/sharing-e2e.mjs` extended
       (shared libraries in `/api/folders`, per-group public links).
       `46db324` pushed (CI green), pinned by ops `68c3ac8e`; production

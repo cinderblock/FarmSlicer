@@ -186,7 +186,7 @@ once its walls are in.
       print_z of layers and support layers; by object: per object ×
       copies) and fills the plate's last 20 % (process statuses capped at
       80 %). The one plain "Generating G-code" status Print::export_gcode
-      sends first doesn't count. Measured on sentinel (torus, tree
+      sends first doesn't count. Measured on buildhost (torus, tree
       supports, X1C): 73 % → 90 % in step with layers 1..120 over ~1 s,
       then 96 % Packaging, 100 % Done; never backwards. Test image and dir
       removed.
@@ -220,7 +220,7 @@ once its walls are in.
   being written in parallel. Only G-code export reports per layer.
 - During export libslic3r says 80 % for every layer; slice_core now turns
   the layer statuses into the fraction done (see the progress log).
-- Docker on sentinel: `--build-arg JOBS` is part of the deps stage's RUN
+- Docker on buildhost: `--build-arg JOBS` is part of the deps stage's RUN
   line, so a different value rebuilds every dependency. Use `JOBS=12`, as
   the cached layers were built with.
 

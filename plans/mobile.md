@@ -94,7 +94,7 @@ lines by its hint; `btn-sm` is 26 px tall (touch targets); inputs below
 - [x] Touch targets, Printers order, Slice viewer (`41bcf2f`)
 - [x] Profiles filters (`ab0f68e`)
 - [x] Tabs, small tables, dialogs, sign-in pages (`bbccdc6`)
-- [x] Deployed: FarmSlicer `3adb338` on sentinel 2026-10-17 (ops `1d4eb49`),
+- [x] Deployed: FarmSlicer `3adb338` on buildhost 2026-10-17 (ops `1d4eb49`),
   with the error-report fix (`46bf0d7`) and pages' `Cache-Control:
   no-cache, no-transform` (`e8f7403`): through Cloudflare the page no
   longer carries the analytics beacon. Excluding the host on Cloudflare's
