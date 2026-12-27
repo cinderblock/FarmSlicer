@@ -7,7 +7,7 @@ import NotificationSettings from "../components/NotificationSettings";
 import RecoveryCode from "../components/RecoveryCode";
 import { UsageLines } from "../components/Quota";
 import type { QuotaLine } from "../groups";
-import { browserSupportsWebAuthn, defaultKeyName, registerPasskey } from "../passkeys";
+import { defaultKeyName, passkeyProblem, registerPasskey } from "../passkeys";
 import PageHeader from "../components/PageHeader";
 import { roleName, useRoles } from "../roles";
 import Icon from "../components/Icon";
@@ -269,7 +269,7 @@ export default function AccountPage() {
       </table>
       <form className="printer-form" onSubmit={addPasskey}>
         <InputField label="New passkey name" value={newKeyName} onChange={setNewKeyName} placeholder={defaultKeyName()} />
-        <button className="btn-primary" type="submit" disabled={passkeyBusy || !browserSupportsWebAuthn()}>
+        <button className="btn-primary" type="submit" disabled={passkeyBusy || passkeyProblem() !== null}>
           {passkeyBusy ? "Waiting for your passkey…" : "Add a passkey on this device"}
         </button>
         {passkeyError && <p className="login-error">{passkeyError}</p>}

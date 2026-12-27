@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../auth";
 import RecoveryCode from "../components/RecoveryCode";
 import SourceFooter from "../components/SourceFooter";
-import { browserSupportsWebAuthn, defaultKeyName, registerPasskey } from "../passkeys";
+import { defaultKeyName, passkeyProblem, registerPasskey } from "../passkeys";
 import { InputField } from "../components/FormFields";
 
 /** First run: no accounts exist, so whoever gets here creates the owner with a passkey. */
@@ -52,8 +52,8 @@ export default function SetupPage() {
           First run. Create the owner account. Sign-in is passkey-only: your device will
           ask you to create one (Windows Hello, Touch ID, a phone, or a security key).
         </p>
-        {!browserSupportsWebAuthn() && (
-          <p className="login-error">This browser does not support passkeys.</p>
+        {passkeyProblem() && (
+          <p className="login-error">{passkeyProblem()}</p>
         )}
         <form onSubmit={submit}>
           <InputField
@@ -64,7 +64,7 @@ export default function SetupPage() {
             autoFocus
             autoComplete="username webauthn"
           />
-          <button className="btn-primary" type="submit" disabled={busy || !browserSupportsWebAuthn()}>
+          <button className="btn-primary" type="submit" disabled={busy || passkeyProblem() !== null}>
             {busy ? "Waiting for your passkey…" : "Create owner account with a passkey"}
           </button>
           {error && <p className="login-error">{error}</p>}

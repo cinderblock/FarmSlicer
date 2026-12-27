@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useAuth } from "../auth";
 import RecoveryCode from "../components/RecoveryCode";
-import { browserSupportsWebAuthn, defaultKeyName, registerPasskey } from "../passkeys";
+import { defaultKeyName, passkeyProblem, registerPasskey } from "../passkeys";
 import SourceFooter from "../components/SourceFooter";
 
 interface InviteInfo {
@@ -75,13 +75,13 @@ export default function InvitePage() {
                 : " Create a passkey to finish setting up the account."}
             </p>
             <p className="hint">Link valid until {info.expires_at} UTC.</p>
-            {!browserSupportsWebAuthn() && (
-              <p className="login-error">This browser does not support passkeys.</p>
+            {passkeyProblem() && (
+              <p className="login-error">{passkeyProblem()}</p>
             )}
             <button
               className="btn-primary"
               onClick={enrol}
-              disabled={busy || !browserSupportsWebAuthn()}
+              disabled={busy || passkeyProblem() !== null}
             >
               {busy ? "Waiting for your passkey…" : "Create my passkey"}
             </button>

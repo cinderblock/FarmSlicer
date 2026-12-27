@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { apiJson, useAuth } from "../auth";
 import { errorText } from "../api";
 import RecoveryCode from "../components/RecoveryCode";
-import { browserSupportsWebAuthn, defaultKeyName, registerPasskey, signInWithPasskey } from "../passkeys";
+import { defaultKeyName, passkeyProblem, registerPasskey, signInWithPasskey } from "../passkeys";
 import SourceFooter from "../components/SourceFooter";
 import { InputField } from "../components/FormFields";
 
@@ -295,11 +295,12 @@ export default function JoinPage() {
                   autoComplete="username"
                 />
               )}
+              {r.allow_registration && passkeyProblem() && <p className="login-error">{passkeyProblem()}</p>}
               {r.allow_registration && (
                 <button
                   className="btn-primary"
                   onClick={register}
-                  disabled={busy || !username.trim() || !browserSupportsWebAuthn()}
+                  disabled={busy || !username.trim() || passkeyProblem() !== null}
                 >
                   {busy ? "Working…" : "Create an account with a passkey"}
                 </button>

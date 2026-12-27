@@ -4,7 +4,7 @@ import { apiJson, useAuth } from "../auth";
 import Icon from "../components/Icon";
 import SourceFooter from "../components/SourceFooter";
 import RecoveryCode from "../components/RecoveryCode";
-import { browserSupportsWebAuthn, signInWithPasskey } from "../passkeys";
+import { passkeyProblem, signInWithPasskey } from "../passkeys";
 import { InputField } from "../components/FormFields";
 
 export default function LoginPage() {
@@ -72,8 +72,8 @@ export default function LoginPage() {
       <div className="login-card">
         <h1>FarmSlicer</h1>
         <p className="login-tagline">Slice and send to the farm's printers.</p>
-        {!browserSupportsWebAuthn() && (
-          <p className="login-error">This browser does not support passkeys.</p>
+        {passkeyProblem() && (
+          <p className="login-error">{passkeyProblem()}</p>
         )}
         {remote && (
           <p className="hint">
@@ -92,7 +92,7 @@ export default function LoginPage() {
         <button
           className="btn-primary"
           onClick={() => signIn()}
-          disabled={busy || !browserSupportsWebAuthn()}
+          disabled={busy || passkeyProblem() !== null}
         >
           <Icon name="key" />
           {busy ? "Waiting for your passkey…" : "Sign in with a passkey"}

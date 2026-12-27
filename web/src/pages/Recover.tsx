@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../auth";
 import RecoveryCode from "../components/RecoveryCode";
-import { browserSupportsWebAuthn, defaultKeyName, registerPasskey } from "../passkeys";
+import { defaultKeyName, passkeyProblem, registerPasskey } from "../passkeys";
 import SourceFooter from "../components/SourceFooter";
 import { InputField } from "../components/FormFields";
 
@@ -72,10 +72,11 @@ export default function RecoverPage() {
                 required
                 autoComplete="off"
               />
+              {passkeyProblem() && <p className="login-error">{passkeyProblem()}</p>}
               <button
                 className="btn-primary"
                 type="submit"
-                disabled={busy || !browserSupportsWebAuthn()}
+                disabled={busy || passkeyProblem() !== null}
               >
                 {busy ? "Waiting for your passkey…" : "Register a new passkey"}
               </button>

@@ -12,7 +12,27 @@ import type {
 } from "@simplewebauthn/browser";
 import { apiJson } from "./auth";
 
-export { browserSupportsWebAuthn };
+/**
+ * Why this page can't use passkeys, or null when it can. Browsers hide the
+ * passkey API from pages without https, which looks the same as a browser
+ * that has none, so the address is checked first.
+ */
+export function passkeyProblem(
+  secure: boolean = window.isSecureContext,
+  supported: boolean = browserSupportsWebAuthn(),
+  port: string = window.location.port,
+): string | null {
+  if (!secure) {
+    const local = `http://localhost${port && `:${port}`}`;
+    return `Passkeys need HTTPS. Open FarmSlicer at its https address, or at ${local} on the computer it runs on.`;
+  }
+  return supported ? null : "This browser does not support passkeys.";
+}
+
+function requirePasskeys(): void {
+  const problem = passkeyProblem();
+  if (problem) throw new Error(problem);
+}
 
 interface RegistrationStart {
   flow_id: string;
@@ -50,13 +70,20 @@ export function defaultKeyName(): string {
   return `${browser} on ${os}`;
 }
 
-function friendly(err: unknown): Error {
+/** What to tell the person when the browser refuses a ceremony. */
+export function friendly(err: unknown): Error {
   const e = err as { name?: string; message?: string };
   if (e?.name === "NotAllowedError") {
     return new Error("The passkey prompt was cancelled or timed out.");
   }
   if (e?.name === "InvalidStateError") {
     return new Error("This device already has a passkey for this account.");
+  }
+  // The page's address isn't the one passkeys belong to, or is a bare IP address.
+  if (e?.name === "SecurityError") {
+    return new Error(
+      "Passkeys don't work at this address. Use the domain name FarmSlicer is set up for, not an IP address. Whoever runs the server sets it with FARMSLICER_ORIGINS.",
+    );
   }
   return err instanceof Error ? err : new Error(String(err));
 }
@@ -71,7 +98,7 @@ export async function registerPasskey<T = unknown>(
   finishUrl: string,
   keyName: string,
 ): Promise<T> {
-  if (!browserSupportsWebAuthn()) throw new Error("This browser does not support passkeys.");
+  requirePasskeys();
   const start = await apiJson<RegistrationStart>(startUrl, "POST", startBody);
   let credential;
   try {
@@ -88,7 +115,7 @@ export async function registerPasskey<T = unknown>(
 
 /** Sign in. With a username the browser is told which credentials qualify; without, any passkey for this site. */
 export async function signInWithPasskey(username?: string): Promise<unknown> {
-  if (!browserSupportsWebAuthn()) throw new Error("This browser does not support passkeys.");
+  requirePasskeys();
   const start = await apiJson<AuthenticationStart>(
     "/api/auth/login/start",
     "POST",
