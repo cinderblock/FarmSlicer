@@ -654,9 +654,10 @@ bash wasm/build.sh                                # st + mt engines → web/publ
 node wasm/test/smoke.mjs --variant st             # slice a test cube in Node
 ```
 
-`wasm/build.sh` applies `wasm/patches/orca-wasm.patch` to the OrcaSlicer tree in
-place (idempotent); point `ORCA_SRC_DIR` at a separate copy if the same
-checkout also feeds a native build. The dependency handling under `wasm/`
+`wasm/build.sh` applies `wasm/patches/orca-wasm.patch` to the OrcaSlicer tree
+while it runs and undoes it at the end. The native build can't use the patched
+tree, so don't run the two at once (or point `ORCA_SRC_DIR` at a separate copy).
+The dependency handling under `wasm/`
 (find-modules, sequential-TBB shims, patch, toolchain scripts) is adapted from
 [JoshTheDerf/orcaslicer-wasm](https://github.com/JoshTheDerf/orcaslicer-wasm)
 by Joshua Bemenderfer, a fork of

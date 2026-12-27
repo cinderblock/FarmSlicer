@@ -2,8 +2,10 @@
 
 `build.sh [st|mt|all]` needs the toolchain from `toolchain/bootstrap.sh` +
 `build-deps.sh all` / `all-mt`. It applies `patches/orca-wasm.patch` to the
-OrcaSlicer tree in place; use `ORCA_SRC_DIR=<copy>` to keep the submodule
-pristine next to a native build. Output:
+OrcaSlicer tree and undoes it when it ends (also when it fails). The native
+build can't configure a patched tree ("cannot create imported target
+noise::noise"): don't run both at once, or use `ORCA_SRC_DIR=<copy>`. A killed
+run (`kill -9`) leaves the tree patched. Output:
 `web/public/wasm/{st,mt}/farmslicer-engine*.{mjs,wasm,data}` + `manifest.json`.
 
 From the repo root,

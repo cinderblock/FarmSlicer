@@ -10,9 +10,10 @@
 #                   `bash wasm/toolchain/build-deps.sh all` and
 #                   `WASM_THREADS=1 bash wasm/toolchain/build-deps.sh all-mt`)
 #   ORCA_SRC_DIR    OrcaSlicer tree to build (default: extern/OrcaSlicer). The
-#                   libslic3r patch in wasm/patches/ is applied to it in place,
-#                   idempotently. Use a separate copy if the same checkout also
-#                   feeds the native build and you want it pristine.
+#                   libslic3r patch in wasm/patches/ is applied to it while this
+#                   runs and undone at the end, because the native build can't
+#                   use the patched tree (so don't run the two at once). A tree
+#                   that was already patched stays patched.
 #   NPROC           parallel compile jobs (default: 4; ~1-2 GB RAM each)
 #   BUILD_VARIANT   release (default) | debug
 #   OUT_DIR         where the engine files land (default: web/public/wasm)
@@ -38,22 +39,21 @@ esac
 [[ -f "$WASM_DEPS_ENV" ]] || { echo "toolchain env not found: $WASM_DEPS_ENV" >&2; exit 1; }
 [[ -f "$ORCA_SRC_DIR/src/libslic3r/Print.hpp" ]] || { echo "not an OrcaSlicer tree: $ORCA_SRC_DIR" >&2; exit 1; }
 
-# 1) libslic3r patch (idempotent). `git apply` needs a repo; a plain copy of
-#    the tree gets `patch` instead.
-if git -C "$ORCA_SRC_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  if git -C "$ORCA_SRC_DIR" apply --reverse --check "$PATCH" 2>/dev/null; then
-    echo "orca-wasm.patch already applied to $ORCA_SRC_DIR"
-  else
-    git -C "$ORCA_SRC_DIR" apply "$PATCH"
-    echo "applied orca-wasm.patch to $ORCA_SRC_DIR"
-  fi
+# 1) libslic3r patch, for the length of this run. `git apply` needs the tree
+#    to be its own repo; a plain copy gets `patch` instead.
+if [[ -e "$ORCA_SRC_DIR/.git" ]]; then
+  patched() { git -C "$ORCA_SRC_DIR" apply --reverse --check "$PATCH" 2>/dev/null; }
+  apply_patch() { git -C "$ORCA_SRC_DIR" apply "$@" "$PATCH"; }
 else
-  if patch -d "$ORCA_SRC_DIR" -p1 -R --dry-run -s < "$PATCH" >/dev/null 2>&1; then
-    echo "orca-wasm.patch already applied to $ORCA_SRC_DIR"
-  else
-    patch -d "$ORCA_SRC_DIR" -p1 -s < "$PATCH"
-    echo "applied orca-wasm.patch to $ORCA_SRC_DIR"
-  fi
+  patched() { patch -d "$ORCA_SRC_DIR" -p1 -R --dry-run -s < "$PATCH" >/dev/null 2>&1; }
+  apply_patch() { patch -d "$ORCA_SRC_DIR" -p1 -s "$@" < "$PATCH"; }
+fi
+if patched; then
+  echo "orca-wasm.patch already applied to $ORCA_SRC_DIR"
+else
+  apply_patch
+  trap 'apply_patch --reverse && echo "undid orca-wasm.patch in $ORCA_SRC_DIR"' EXIT
+  echo "applied orca-wasm.patch to $ORCA_SRC_DIR"
 fi
 
 orca_version="$(sed -n 's/^set(SoftFever_VERSION "\([^"]*\)").*/\1/p' "$ORCA_SRC_DIR/version.inc")"

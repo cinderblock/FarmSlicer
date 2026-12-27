@@ -52,7 +52,7 @@ Traps on that path:
 1. [x] The plans use placeholders for hosts and addresses again.
 2. [x] `THIRD-PARTY-NOTICES.txt` is no longer tracked: it was stale, and a source archive would have carried it.
 3. [x] The workflow, the bundle, the docs, and the notes are written.
-4. [ ] The image builds from the bundle alone (paused at 1:53 AM PST on 2026-12-27, because buildhost had to be quiet; it resumes after 8:00 AM. The browser engine's dependencies are built; the engine, the server's dependencies, and the image are left).
+4. [x] The image builds from the bundle alone, in the order its `SOURCE-BUNDLE.txt` gives (49 minutes on buildhost, 2026-12-27). `tests/image-smoke.mjs` passes on the result, and the browser engine built from it slices.
 5. [x] The notes and the new error messages have had their public-facing review.
 6. [ ] The maintainer's yes to push this branch to master. It reaches production like any push. It also rebuilds the browser engine's toolchain once, because `build-deps.sh` is part of that cache's key.
 7. [ ] "Build image" passes on that commit, then a rehearsal of "Release" passes.
@@ -66,6 +66,7 @@ Traps on that path:
 - `build.yml` pushes the image before its end-to-end test, so an image being in the registry doesn't mean it passed. The release asks for a green run of the whole workflow.
 - The image described itself as "ubuntu" version "26.04", labels inherited from its base. `build.yml` now sets FarmSlicer's own.
 - OrcaSlicer's CMake creates an empty `DL_CACHE` folder for every library, wanted or not. The `orca-sources` stage deletes them.
+- The first build from the bundle failed in the image's libslic3r stage: `Findlibnoise.cmake:17 (add_library): add_library cannot create imported target "noise::noise" because another target with the same name already exists`. `wasm/build.sh` patched `extern/OrcaSlicer` and left it patched, and the native build can't configure that tree. CI doesn't see it: it builds the engine and the image on separate machines. The script now undoes its patch when it ends, also when it fails or is stopped.
 - The browser engine's archives had no checksums. They do now. Boost, GMP, and MPFR match the published ones, and libnoise matches OrcaSlicer's own pin.
 
 ## Open questions
