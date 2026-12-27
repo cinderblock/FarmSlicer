@@ -51,7 +51,7 @@ it came out. Asked by the maintainer on 2026-10-26, with the project site.
    instance people use over a network must offer them its source. Link
    the exact commit the build came from (`web/src/build.ts`), with the URL
    configurable so a modified deployment points at its own source. See
-   `plans/monetization-and-licensing.md`.
+   `plans/licensing.md`.
 8. **Hardening checks** before going public: setup is done before the
    first request from outside; no notifications to strangers' devices
    beyond their own; upload limits; the feedback inbox doesn't fill with

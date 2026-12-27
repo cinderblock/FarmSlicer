@@ -20,8 +20,7 @@ How names were checked: web search (3D printing, software, products),
 GitHub repository names (`gh api search/repositories`), `.com` registration
 at the registry (Verisign RDAP: 404 = unregistered), `.io`/`.app`/`.dev` by
 DNS NS records (a proxy: registered-but-parked domains can lack NS). **No
-trademark search yet** (USPTO/EUIPO) at the time; since done in
-`plans/trademark-search.md`.
+trademark search yet** (USPTO/EUIPO) at the time; since done, see below.
 
 - **FarmSlicer**: no product, company or other repo uses it; `farmslicer.com`
   was unregistered (the maintainer registered it later that day), as are
@@ -71,6 +70,4 @@ The deployment's domain is separate from the product name, so passkeys
 - [x] Name decided: FarmSlicer stays
 - [x] Icon: the layer "F", `web/icons/` + `render.sh`
 - [x] Trademark search on "FarmSlicer" (2026-10-26): no conflicting mark
-  found at the USPTO, EUIPO, or WIPO, or in use; the risks are
-  descriptiveness at filing and the `slic3r.farm` domain. See
-  `plans/trademark-search.md`
+  found at the USPTO, EUIPO, or WIPO, or in use. Policy: `TRADEMARKS.md`

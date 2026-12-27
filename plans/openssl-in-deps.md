@@ -13,7 +13,7 @@ support (since 2023-09), and its OpenSSL/SSLeay licence is GPL-incompatible
 while the binary is AGPL. The Rust side already vendors OpenSSL 3 (the
 `openssl` crate, `vendored`, for webauthn-rs and Web Push), so the binary
 carried two OpenSSLs. Found by the licence audit
-(`plans/monetization-and-licensing.md`).
+(`plans/licensing.md`).
 
 Outcome wanted (the user, after round 1: "why do we have so many OpenSSL?
 let's clean that up"): no curl and no OpenSSL on the C++ side at all, in

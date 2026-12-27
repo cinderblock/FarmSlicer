@@ -2,7 +2,7 @@
 
 `plans/licence-paperwork.md`
 
-Follows `plans/monetization-and-licensing.md` ("Compliance gaps" 4, 5 and 6).
+Closes three of the gaps the licence audit found (`plans/licensing.md`).
 Started 2026-10-26 (US Pacific).
 
 ## Goal
