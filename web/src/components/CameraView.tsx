@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { clampPan, formatFps, nextPreviewRetryMs, nextZoom } from "../camera";
+import { sawPicture, usePicture } from "../cameraPicture";
 import Icon from "./Icon";
 
 export type CameraMode = "live" | "preview";
@@ -17,6 +18,10 @@ export interface CameraViewProps {
   paused?: boolean;
   /** Show live viewer controls (zoom, snapshot, enlarge, fullscreen). */
   controls?: boolean;
+  /** Drawn over the picture, under the controls. */
+  children?: ReactNode;
+  /** Off while something lined up with the picture is over it. */
+  zoomable?: boolean;
   /** Its own full screen button; off inside a player that has one. */
   ownFullscreen?: boolean;
   /** Whether the parent container is currently enlarged (theater / wide). */
@@ -46,6 +51,8 @@ export default function CameraView({
   priority = "active",
   paused = false,
   controls = false,
+  children,
+  zoomable = true,
   ownFullscreen = true,
   expanded = false,
   onToggleExpand,
@@ -75,7 +82,9 @@ export default function CameraView({
   const [hasFrame, setHasFrame] = useState(false);
   const [resolution, setResolution] = useState("");
   const [previewFps, setPreviewFps] = useState<number | null>(null);
-  const [zoom, setZoom] = useState(1);
+  const [zoomed, setZoom] = useState(1);
+  const zoom = zoomable ? zoomed : 1;
+  const picture = usePicture(printerId);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -137,6 +146,7 @@ export default function CameraView({
       }
       if (frame.displayWidth > 0 && frame.displayHeight > 0) {
         setResolution(`${frame.displayWidth}×${frame.displayHeight}`);
+        sawPicture(printerId, frame.displayWidth, frame.displayHeight);
       }
       frame.close();
       setHasFrame(true);
@@ -270,6 +280,7 @@ export default function CameraView({
               if (prev) URL.revokeObjectURL(prev);
               if (img.naturalWidth > 0 && img.naturalHeight > 0) {
                 setResolution(`${img.naturalWidth}×${img.naturalHeight}`);
+                sawPicture(printerId, img.naturalWidth, img.naturalHeight);
               }
             };
             img.src = url;
@@ -444,11 +455,12 @@ export default function CameraView({
     <div
       ref={containerRef}
       className={`camera-view${mode === "preview" ? " camera-view-preview" : ""}${fullscreen ? " camera-view-fullscreen" : ""}${controls && zoom > 1 ? " camera-view-zoomed" : ""}${dragging ? " camera-view-dragging" : ""}`}
+      style={{ "--picture": picture } as CSSProperties}
     >
       <div
         ref={stageRef}
         className="camera-stage"
-        onDoubleClick={controls ? () => applyZoom(zoom > 1 ? 1 : 2) : undefined}
+        onDoubleClick={controls && zoomable ? () => applyZoom(zoom > 1 ? 1 : 2) : undefined}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
@@ -462,6 +474,8 @@ export default function CameraView({
           )}
         </div>
       </div>
+
+      {children}
 
       {(!hasFrame || mode === "preview") && status && (
         <div className={`camera-status${status.endsWith("…") ? " camera-status-loading" : ""}`}>
@@ -481,15 +495,17 @@ export default function CameraView({
           </div>
           <div className="camera-hud camera-hud-bottom" onClick={(e) => e.stopPropagation()}>
             <div className="camera-toolbar" role="toolbar" aria-label="Video controls">
-              <button
-                type="button"
-                className={`camera-ctrl-btn${zoom > 1 ? " active" : ""}`}
-                onClick={() => applyZoom(nextZoom(zoom))}
-                aria-label={`Zoom (${zoom}×)`}
-              >
-                <Icon name={zoom >= 3 ? "zoomOut" : "zoomIn"} size={15} />
-                <span className="camera-ctrl-label">{zoom}×</span>
-              </button>
+              {zoomable && (
+                <button
+                  type="button"
+                  className={`camera-ctrl-btn${zoom > 1 ? " active" : ""}`}
+                  onClick={() => applyZoom(nextZoom(zoom))}
+                  aria-label={`Zoom (${zoom}×)`}
+                >
+                  <Icon name={zoom >= 3 ? "zoomOut" : "zoomIn"} size={15} />
+                  <span className="camera-ctrl-label">{zoom}×</span>
+                </button>
+              )}
               {hasFrame && (
                 <button
                   type="button"

@@ -13,6 +13,7 @@ import PrintControls from "../components/PrintControls";
 import PrintWatch from "../components/PrintWatch";
 import { usePrintLayers } from "../components/preview/usePrintLayers";
 import { previewPath } from "../links";
+import { printerCamera } from "../printerCameras";
 import { ACTIVE_PRINT, outcomeText, usePrinterStatuses, type Printer, type PrintRecord } from "../printers";
 
 const STATUS_LABELS: Record<PrintRecord["status"], string> = {
@@ -152,13 +153,14 @@ export default function PrintPage() {
 
       {print.error && <p className="login-error">{print.error}</p>}
 
-      <PrintWatch key={print.id} print={print} camera={camera} recordings={recordings} layers={layers} />
+      <PrintWatch key={print.id} print={print} camera={camera} recordings={recordings} layers={layers} lens={printerCamera(printer?.machine_profile)} />
 
       {cameraModal && print.printer_id && (
         <CameraModal
           printerId={print.printer_id}
           printerName={printer?.name ?? print.printer_name}
           status={status}
+          machineProfile={printer?.machine_profile}
           initialLarge
           onClose={() => setCameraModal(false)}
         />

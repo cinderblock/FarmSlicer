@@ -10,7 +10,7 @@
 // Layers that printed over air (preview/unsupported.ts) are marked on the
 // bar, and the recording of an ended print opens at the first.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { errorText, formatDuration, formatSize } from "../api";
 import { useUpdateHold } from "../appUpdate";
 import {
@@ -30,12 +30,16 @@ import {
   type PrintVideoList,
   type Timeline,
 } from "../printVideos";
+import type { PrinterCamera } from "../printerCameras";
 import type { PrintRecord } from "../printers";
 import { CAMERA_INLINE_WIDE_KEY, readBoolPref, writeBoolPref } from "../camera";
+import { usePicture } from "../cameraPicture";
+import { noModel, type Swipe } from "../compare";
 import CameraView from "./CameraView";
 import Icon from "./Icon";
 import { useUnsupported } from "./preview/useUnsupported";
-import PlayerCompare, { type CompareWith, type Moment } from "./PlayerCompare";
+import type { PrintLayers } from "./preview/usePrintLayers";
+import PlayerCompare, { type Moment } from "./PlayerCompare";
 import TimeBar from "./TimeBar";
 
 const SPEEDS = [1, 2, 4];
@@ -129,9 +133,9 @@ export default function PrintPlayer({
   camera,
   recordings,
   file,
-  compare,
-  comparing,
-  onComparing,
+  lens,
+  swipe,
+  onSwipe,
   beside,
 }: {
   print: PrintRecord;
@@ -140,13 +144,12 @@ export default function PrintPlayer({
   /** The printer keeps videos of its prints. */
   recordings: boolean;
   /** The print's G-code; null: none to show. */
-  file: { source: { url: string }; cacheKey: string } | null;
-  /** The sliced model to compare the picture with, where the printer's
-   *  camera is known (printerCameras.ts). */
-  compare: CompareWith | null;
-  /** The model is over the picture. */
-  comparing: boolean;
-  onComparing: (comparing: boolean) => void;
+  file: PrintLayers | null;
+  /** The printer's own camera, where its place is known: then the model can
+   *  be swiped over its picture. */
+  lens: PrinterCamera | null;
+  swipe: Swipe;
+  onSwipe: (swipe: Swipe) => void;
   /** The layers are next to it: it takes the room it's given. */
   beside: boolean;
 }) {
@@ -158,6 +161,9 @@ export default function PrintPlayer({
   const player = useRef<HTMLDivElement>(null);
   const element = useRef<HTMLVideoElement>(null);
   const [duration, setDuration] = useState(0);
+  /** The open video's own shape, once known. */
+  const [videoPicture, setVideoPicture] = useState<number | null>(null);
+  const livePicture = usePicture(print.printer_id);
   const [seconds, setSeconds] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -219,6 +225,7 @@ export default function PrintPlayer({
   const goLive = () => {
     asked.current++;
     setOpened(null);
+    setVideoPicture(null);
     setWanted(null);
     setPlaying(false);
     setProblem("");
@@ -359,12 +366,13 @@ export default function PrintPlayer({
     [print.started_at, print.finished_at, print.status, print.progress, list],
   );
 
+  const swiped = !!lens && !!file && swipe.split < 1;
   const name = print.printer_name;
   const chosen = shown?.video ?? recording;
   const young = !!print.started_at && now - time(print.started_at) < FIRST_PIECE_SECONDS;
 
   return (
-    <section className={`print-videos${wide && !beside ? " print-videos-wide" : ""}`} aria-label="Video">
+    <section className={`print-videos${wide && !beside ? " print-videos-wide" : ""}`} aria-label="Video" style={{ "--picture": videoPicture ?? livePicture } as CSSProperties}>
       {!camera && playable.length > 1 && (
         <div className="segmented" role="radiogroup" aria-label="Which video">
           {playable.map((v) => (
@@ -389,7 +397,7 @@ export default function PrintPlayer({
           <div className="print-player-stage">
             {camera && print.printer_id && (
               <div className={live ? "print-player-live" : "print-player-live print-player-pip"}>
-                <CameraView printerId={print.printer_id} controls={live && !comparing} ownFullscreen={false} title={print.printer_name} />
+                <CameraView printerId={print.printer_id} controls={live && !swiped} ownFullscreen={false} title={print.printer_name} />
                 {!live && (
                   <button className="print-player-return" onClick={goLive} aria-label="Back to live">
                     <span className="live-mark">Live</span>
@@ -410,6 +418,7 @@ export default function PrintPlayer({
                 onLoadedMetadata={(e) => {
                   const el = e.currentTarget;
                   setDuration(el.duration);
+                  if (el.videoWidth > 0 && el.videoHeight > 0) setVideoPicture(el.videoWidth / el.videoHeight);
                   el.playbackRate = speed;
                   // The bar may have moved on while it was opening.
                   const at = wanted ?? shown.at;
@@ -432,7 +441,17 @@ export default function PrintPlayer({
                 onError={() => void failed()}
               />
             )}
-            {comparing && compare && !ended && !problem && <PlayerCompare what={compare} moment={moment} course={course} />}
+            {lens && !ended && !problem && (
+              <PlayerCompare
+                view={lens}
+                what={file}
+                missing={noModel(print, true)}
+                swipe={swipe}
+                onSwipe={onSwipe}
+                moment={moment}
+                course={course}
+              />
+            )}
             {shown && busy && !problem && (
               <p className="print-player-note" role="status">
                 {duration > 0
@@ -486,11 +505,6 @@ export default function PrintPlayer({
                 )}
                 {shown && <span className="print-player-time">{label(position)}</span>}
                 <span className="print-player-gap" />
-                {compare && (
-                  <button className="btn-sm btn-ghost" onClick={() => onComparing(!comparing)} aria-pressed={comparing}>
-                    <Icon name="compare" /> Compare
-                  </button>
-                )}
                 {shown && (
                   <button className="btn-sm btn-ghost" onClick={nextSpeed} aria-label={`Speed: ${speed} times`}>
                     {speed}×

@@ -308,6 +308,7 @@ pre.hint {
    keeps every selector here at one class. */
 .print-player,
 .camera-view,
+.compare-area,
 :where(:root:not([data-viewer="site"])) .model-viewer,
 :where(:root:not([data-viewer="site"])) .gp-viewport,
 :where(:root:not([data-viewer="site"])) .cmp-pane,
@@ -3058,13 +3059,12 @@ a.card:hover {
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--border);
-  cursor: pointer;
   background: #0b0e14;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .printer-camera-preview:hover,
-.printer-camera-preview:focus-visible {
+.printer-camera-preview:has(> .printer-camera-open:focus-visible) {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
   outline: none;
@@ -3074,12 +3074,17 @@ a.card:hover {
   border-radius: 0;
 }
 
-.printer-camera-preview .camera-media {
-  transition: transform 0.25s ease;
-}
-
-.printer-camera-preview:hover .camera-media {
-  transform: scale(1.015);
+/* The whole picture opens the camera window. */
+.printer-camera-open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  outline: none;
+  background: none;
+  cursor: pointer;
 }
 
 .printer-camera-expand {
@@ -3103,7 +3108,7 @@ a.card:hover {
 }
 
 .printer-camera-preview:hover .printer-camera-expand,
-.printer-camera-preview:focus-visible .printer-camera-expand {
+.printer-camera-open:focus-visible ~ .printer-camera-expand {
   opacity: 1;
   background: rgba(24, 32, 46, 0.92);
   border-color: rgba(74, 158, 255, 0.55);
@@ -3147,13 +3152,6 @@ a.card:hover {
   transition: width 0.18s ease, height 0.18s ease;
 }
 
-.modal.camera-modal .camera-view {
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  max-height: calc(100dvh - 10rem);
-}
-
 .modal.camera-modal.camera-modal-large {
   width: calc(100vw - 1.5rem);
   height: calc(100dvh - 1.5rem);
@@ -3162,9 +3160,18 @@ a.card:hover {
   padding: 0.85rem 1rem;
 }
 
-.modal.camera-modal.camera-modal-large .camera-view {
-  aspect-ratio: auto;
+/* On the video alone the window takes the picture's shape (--picture), as
+   large as fits, so there are no bars around it: the rems are its padding
+   and header. */
+.modal.camera-modal.camera-modal-video {
+  height: auto;
+  min-width: min(100%, 24rem);
   max-height: none;
+  width: min(1120px, 100%, (94dvh - 8rem) * var(--picture) + 3rem);
+}
+
+.modal.camera-modal.camera-modal-video.camera-modal-large {
+  width: min(100vw - 1.5rem, (100dvh - 7.5rem) * var(--picture) + 2rem);
 }
 
 .camera-modal-views {
@@ -3179,9 +3186,9 @@ a.card:hover {
   min-width: 0;
 }
 
-.modal.camera-modal .camera-modal-both .camera-view {
-  flex: 1 1 0;
-  width: 0;
+.camera-modal-both > .camera-view {
+  align-self: flex-start;
+  max-width: calc((100dvh - 7.5rem) * var(--picture));
 }
 
 /* The video above the layers where the window is taller than it's wide. */
@@ -3190,10 +3197,9 @@ a.card:hover {
     flex-direction: column;
   }
 
-  .modal.camera-modal.camera-modal-large .camera-modal-both .camera-view {
+  .camera-modal-both > .camera-view {
     flex: 0 0 auto;
     width: 100%;
-    aspect-ratio: 16 / 9;
   }
 }
 
@@ -3241,7 +3247,7 @@ a.card:hover {
   background: #07090d;
   border-radius: 6px;
   overflow: hidden;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--picture);
   user-select: none;
 }
 
@@ -3269,9 +3275,11 @@ a.card:hover {
   cursor: grabbing;
 }
 
+/* The box has the picture's shape. A pixel over its edge, or rounding leaves
+   a dark line there. */
 .camera-media {
-  width: 100%;
-  height: 100%;
+  width: calc(100% + 1px);
+  height: calc(100% + 1px);
   transform-origin: center center;
   will-change: transform;
 }
@@ -3280,8 +3288,20 @@ a.card:hover {
 .camera-view img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
+}
+
+/* A screen has its own shape. */
+.camera-view-fullscreen .camera-media,
+.print-player-full .print-player-live:not(.print-player-pip) .camera-media {
+  width: 100%;
+  height: 100%;
+}
+
+.camera-view-fullscreen :is(canvas, img),
+.print-player-full .print-player-live:not(.print-player-pip) :is(canvas, img) {
+  object-fit: contain;
 }
 
 .camera-status {
@@ -3455,6 +3475,11 @@ a.card:hover {
     width: calc(100vw - 0.75rem);
     height: calc(100dvh - 0.75rem);
     padding: 0.65rem;
+  }
+
+  .modal.camera-modal.camera-modal-video.camera-modal-large {
+    width: calc(100vw - 0.75rem);
+    height: auto;
   }
 }
 
@@ -5520,7 +5545,7 @@ a.btn-sm {
    the download row (18rem). On a short screen that is hardly larger, so there
    up to 1280 px, as long as the player alone still fits (6rem: its controls). */
 .print-videos-wide {
-  max-width: min(100%, max(960px, min(1280px, (100dvh - 6rem) * 16 / 9), (100dvh - 18rem) * 16 / 9));
+  max-width: min(100%, max(960px, min(1280px, (100dvh - 6rem) * var(--picture)), (100dvh - 18rem) * var(--picture)));
 }
 
 .print-player {
@@ -5534,8 +5559,7 @@ a.btn-sm {
 
 .print-player-stage {
   position: relative;
-  aspect-ratio: 16 / 9;
-  container-type: size;
+  aspect-ratio: var(--picture);
 }
 
 .print-player-full {
@@ -5573,21 +5597,34 @@ a.btn-sm {
   border-radius: 0;
 }
 
-/* The sliced model over the picture, right of a divider to swipe. It covers
-   just the picture, whose shape isn't quite the stage's. */
+/* The sliced model over the picture, right of a divider to swipe
+   (components/PlayerCompare.tsx). It covers just the picture, which on a
+   full screen isn't all there is. */
+.compare-area {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.print-player-stage > .compare-area {
+  z-index: 1;
+}
+
 .compare {
   position: absolute;
   top: 50%;
   left: 50%;
-  z-index: 1;
   overflow: hidden;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
+/* A pixel over the edge, or rounding leaves a line of video there. */
 .compare-model {
   position: absolute;
-  inset: 0;
+  inset: -1px;
 }
 
 .compare-label,
@@ -5604,6 +5641,17 @@ a.btn-sm {
   font-variant-numeric: tabular-nums;
 }
 
+.compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+}
+
+/* A finger can still scroll the page up and down from it. */
 .compare-divider {
   position: absolute;
   top: 0;
@@ -5611,20 +5659,16 @@ a.btn-sm {
   width: 44px;
   margin-left: -22px;
   outline: none;
+  color: var(--text);
   cursor: ew-resize;
   pointer-events: auto;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
-.compare-divider::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 21px;
-  width: 2px;
-  background: var(--text);
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
-  content: "";
+/* At rest just the grip, so it's in nobody's way. */
+.compare-divider-rest {
+  top: calc(50% - 26px);
+  bottom: calc(50% - 26px);
 }
 
 .compare-grip {
@@ -5635,8 +5679,48 @@ a.btn-sm {
   height: 34px;
   border-radius: 50%;
   background: var(--text);
+  color: #131823;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
   transform: translate(-50%, -50%);
+}
+
+.compare-divider-rest .compare-grip {
+  background: rgba(16, 20, 28, 0.78);
+  color: #eef2f8;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+/* From the edge it only goes left. */
+.compare-divider-rest .compare-grip::before {
+  left: 14px;
+}
+
+.compare-divider-rest .compare-grip::after {
+  display: none;
+}
+
+.compare-divider-rest:hover .compare-grip {
+  background: rgba(24, 32, 46, 0.95);
+}
+
+/* What the grip is for, when the pointer or the keyboard is on it. */
+.compare-hint {
+  position: absolute;
+  top: 50%;
+  right: 46px;
+  display: none;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--viewer-overlay);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.compare-divider-rest:hover .compare-hint,
+.compare-divider-rest:focus-visible .compare-hint {
+  display: block;
 }
 
 .compare-grip::before,
@@ -5645,7 +5729,7 @@ a.btn-sm {
   top: 12px;
   width: 8px;
   height: 8px;
-  border: solid #131823;
+  border: solid currentColor;
   border-width: 0 0 2px 2px;
   content: "";
 }
@@ -5664,7 +5748,7 @@ a.btn-sm {
   box-shadow: 0 0 0 3px var(--accent);
 }
 
-.print-player-buttons [aria-pressed="true"]:not(.live-mark),
+.print-player-wider[aria-pressed="true"],
 .gp-from-camera[aria-pressed="true"] {
   color: var(--accent);
 }
@@ -5675,11 +5759,15 @@ a.btn-sm {
   z-index: 2;
   width: clamp(6.5rem, 26%, 17rem);
   height: auto;
-  aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow);
+}
+
+.print-player-pip .camera-view {
+  height: auto;
+  aspect-ratio: var(--picture);
 }
 
 .print-player-pip .camera-status {
@@ -6304,7 +6392,7 @@ a.btn-sm {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 0.75rem 1rem;
-  max-width: max(1100px, (100dvh - 14rem) * 32 / 9);
+  max-width: max(1100px, (100dvh - 14rem) * 2 * var(--picture));
 }
 
 .print-watch-both .gp-viewport {

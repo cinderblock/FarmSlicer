@@ -123,7 +123,10 @@ moves or removes a module updates its entry here in the same commit.
   polling: Klipper, OctoPrint, SDCP).
   `?mode=preview` (printer cards): key frames or JPEGs only, 0.1-2 fps by
   viewers and link speed (`camera::preview_fps`), priority changed over the
-  socket; web: `components/CameraView.tsx`, `CameraModal.tsx`, `camera.ts`.
+  socket; web: `components/CameraView.tsx`, `CameraModal.tsx`, `camera.ts`,
+  `cameraPicture.ts` (each printer's picture shape, learned from its frames
+  and kept in localStorage; boxes take it through CSS `--picture`, so there
+  are no black bars).
   `still.rs`: one new picture for `GET /api/printers/{id}/snapshot` and the
   MCP tool, never from the backlog; H.264 key frames decoded with `openh264`
   (`plans/camera-snapshot.md`)
@@ -703,15 +706,18 @@ moves or removes a module updates its entry here in the same commit.
 - `web/src/components/PrintWatch.tsx` — the print page's video and layers:
   Video, Both, or Layers (`WatchSwitch.tsx`, also in `CameraModal.tsx`;
   `?view=` in `printPath`). Comparing hides the separate preview, so the
-  model is never drawn twice. `preview/usePrintLayers.ts` is what the
+  model is never drawn twice (not while the divider is still held: the page
+  would move under the pointer). `preview/usePrintLayers.ts` is what the
   preview of a print needs, for both; `GcodePreview`'s `folded` puts its
   side panel behind a Legend button. Plan: `plans/watch-print.md`
-- Model against camera (the player's Compare, the preview's "Camera view"):
+- Model against camera (the divider over every video, the preview's "Camera view"):
   `web/src/printerCameras.ts` (pure) has where each printer model's camera
   sits and how its lens bends, measured by hand; a model not in it has
-  neither button. The camera is fixed to the frame and the bed moves down,
+  neither. The camera is fixed to the frame and the bed moves down,
   so one pose, relative to the nozzle's height, fits every layer.
-  `components/PlayerCompare.tsx` (divider),
+  `components/PlayerCompare.tsx` (the divider, on printer cards, in
+  `CameraModal`, and in `PrintPlayer`; at rest at the right edge, and the
+  G-code is asked for once it's moved; `compare.ts`, pure, is where it goes),
   `preview/CameraRender.tsx` (flat render to a texture, then a mesh that
   bends it), `preview/past.ts` (pure: which layer a moment of the recording
   or timelapse shows; estimated without `layers`), `preview/planner.ts`

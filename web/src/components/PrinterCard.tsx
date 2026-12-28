@@ -5,8 +5,12 @@ import { printPath } from "../links";
 import { apiJson } from "../auth";
 import { errorText } from "../api";
 import { isPermanentCameraError } from "../camera";
+import { AT_REST, noModel } from "../compare";
+import { printerCamera } from "../printerCameras";
 import CameraModal from "./CameraModal";
 import CameraView from "./CameraView";
+import PlayerCompare from "./PlayerCompare";
+import { usePrintLayers } from "./preview/usePrintLayers";
 import Icon from "./Icon";
 import PrintControls from "./PrintControls";
 import { InfoTip, Tip, TipLines } from "./Tip";
@@ -276,6 +280,9 @@ export default function PrinterCard({
   const busy = isBusy(status);
   const hasCamera = Boolean(caps?.camera && configured);
   const previewActive = hasCamera && Boolean(status?.online) && showPreview;
+  const lens = printerCamera(printer.machine_profile);
+  const [swipe, setSwipe] = useState(AT_REST);
+  const layers = usePrintLayers(print?.name ? print : null, printer.machine_profile, status, swipe.split < 1);
   const previewKey = `${printer.id}:${status?.online ? 1 : 0}:${retryNonce}`;
   const activePreviewError = previewError?.key === previewKey ? previewError.message : null;
   const previewPriority = busy || tone === "error" || tone === "paused" ? "active" : "idle";
@@ -388,19 +395,7 @@ export default function PrinterCard({
                 </button>
               </div>
             ) : (
-              <div
-                className="printer-camera-preview"
-                role="button"
-                tabIndex={0}
-                aria-label={`Open ${printer.name} live camera`}
-                onClick={() => setCamera(true)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setCamera(true);
-                  }
-                }}
-              >
+              <div className="printer-camera-preview">
                 <CameraView
                   printerId={printer.id}
                   mode="preview"
@@ -417,6 +412,15 @@ export default function PrinterCard({
                     }
                   }}
                 />
+                <button
+                  type="button"
+                  className="printer-camera-open"
+                  aria-label={`Open ${printer.name} live camera`}
+                  onClick={() => setCamera(true)}
+                />
+                {lens && inView && !camera && (
+                  <PlayerCompare view={lens} what={layers} missing={noModel(print, busy)} swipe={swipe} onSwipe={setSwipe} />
+                )}
                 <span className="printer-camera-expand" aria-hidden="true">
                   <Icon name="expand" size={13} />
                   <span>Watch live</span>

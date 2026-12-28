@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-28b",
+    date: "2026-12-28",
+    title: "Compare with the model on any video",
+    highlights: [
+      "On the X1 Carbon and H2D, every video now has a handle at its right edge: on the printer cards, in the camera window, and on a print's page. Drag it left to see the sliced model over the video, and back to the edge to hide it.",
+    ],
+    fixes: "Videos no longer have black bars around them, except in full screen.",
+  },
+  {
     id: "2026-12-28",
     date: "2026-12-28",
     title: "AI agents can see the bed",

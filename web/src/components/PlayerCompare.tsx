@@ -1,98 +1,166 @@
-// The sliced model over the player's picture, as the printer's camera would
-// see it, with a divider to swipe between the two: the video on the left of
-// it, the model on the right. It shows what was printed at the moment on
-// screen, live or long ago.
+// The sliced model over a camera's picture, as that camera would see it, with
+// a divider to swipe between the two: the video on the left of it, the model
+// on the right. It shows what was printed at the moment on screen, live or
+// long ago.
+//
+// It's over every video of a printer whose camera we know (printerCameras.ts).
+// The divider waits at the right edge; the model is only asked for once it's
+// moved. Without a model it goes back there and says why.
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { AT_REST, dragged, keyed, released, type Swipe } from "../compare";
 import type { PrinterCamera } from "../printerCameras";
 import CameraRender from "./preview/CameraRender";
-import type { FilamentColors } from "./preview/colors";
-import type { PrintProgress } from "./preview/live";
-import type { GcodeSource } from "./preview/load";
 import { pastPosition, timelapsePosition, type PrintCourse } from "./preview/past";
 import type { ParsedGcode } from "./preview/types";
 import { useGcode } from "./preview/useGcode";
 import { useLivePosition } from "./preview/useLivePosition";
-import type { Bed } from "./viewer/part";
-
-/** What the page knows of the print's G-code and of the printer's camera. */
-export interface CompareWith {
-  view: PrinterCamera;
-  source: GcodeSource;
-  cacheKey: string;
-  bed: Bed | null;
-  filamentColors: FilamentColors;
-  /** Where the printer is now. */
-  live: PrintProgress | null;
-}
+import type { PrintLayers } from "./preview/usePrintLayers";
 
 /** The moment on screen: now, a time (Unix seconds), or a part of a timelapse. */
 export type Moment = "live" | { at: number } | { part: number };
 
-interface Props {
-  what: CompareWith;
+const NOTE_MS = 5000;
+const NO_COURSE: PrintCourse = { started: null, ended: null, layers: [] };
+
+interface Shown {
+  view: PrinterCamera;
   moment: Moment;
   course: PrintCourse;
 }
 
-export default function PlayerCompare({ what, moment, course }: Props) {
-  const load = useGcode(what.source, { cacheKey: what.cacheKey });
-  const [split, setSplit] = useState(0.5);
+export default function PlayerCompare({
+  view,
+  what,
+  missing,
+  swipe,
+  onSwipe,
+  moment = "live",
+  course = NO_COURSE,
+}: {
+  view: PrinterCamera;
+  /** The print's G-code; null: none to show, and `missing` says why. */
+  what: PrintLayers | null;
+  missing: string;
+  swipe: Swipe;
+  onSwipe: (swipe: Swipe) => void;
+  moment?: Moment;
+  /** For moments in the past. */
+  course?: PrintCourse;
+}) {
   const frame = useRef<HTMLDivElement>(null);
-  const { width, height } = what.view;
+  /** From the pointer to the grip, px; null while it isn't dragged. */
+  const grab = useRef<number | null>(null);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(""), NOTE_MS);
+    return () => clearTimeout(t);
+  }, [note]);
 
-  const follow = (e: PointerEvent) => {
-    const r = frame.current!.getBoundingClientRect();
-    setSplit(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
+  const split = what ? swipe.split : 1;
+  const giveUp = (why: string) => {
+    grab.current = null;
+    setNote(why);
+    onSwipe(AT_REST);
   };
+  const move = (next: Swipe) => {
+    if (!what && next.split < 1) return giveUp(missing);
+    if (next.split < 1) setNote("");
+    onSwipe(next);
+  };
+
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    // Its own middle: at the edges the grip stays in the picture, off the line.
+    const r = e.currentTarget.getBoundingClientRect();
     e.currentTarget.setPointerCapture(e.pointerId);
-    follow(e);
+    grab.current = r.left + r.width / 2 - e.clientX;
+  };
+  const drag = (e: PointerEvent) => {
+    if (grab.current === null) return;
+    const r = frame.current!.getBoundingClientRect();
+    const next = dragged((e.clientX + grab.current - r.left) / r.width);
+    if (next.split !== split) move(next);
+  };
+  const drop = () => {
+    if (grab.current === null) return;
+    grab.current = null;
+    if (swipe.held) onSwipe(released(swipe));
   };
   const key = (e: KeyboardEvent) => {
-    const step = e.shiftKey ? 0.1 : 0.02;
-    if (e.key === "ArrowLeft" || e.key === "ArrowDown") setSplit((s) => Math.max(0, s - step));
-    else if (e.key === "ArrowRight" || e.key === "ArrowUp") setSplit((s) => Math.min(1, s + step));
-    else if (e.key === "Home") setSplit(0);
-    else if (e.key === "End") setSplit(1);
-    else return;
+    const next = keyed({ split, held: false }, e.key, e.shiftKey);
+    if (!next) return;
     e.preventDefault();
+    if (next.split !== split) move(next);
   };
 
   const percent = Math.round(split * 100);
+  const shape = view.width / view.height;
   return (
-    <div className="compare" ref={frame} style={{ aspectRatio: `${width} / ${height}`, width: `min(100cqw, ${(width / height) * 100}cqh)` }}>
-      {load.status === "ready" ? (
-        <Model parsed={load.parsed} split={split} what={what} moment={moment} course={course} />
-      ) : (
-        <p className="compare-note" role="status">
-          {load.status === "error" ? `Can't show the model: ${load.message}` : "Loading the model…"}
-        </p>
-      )}
-      {load.status === "ready" && (
+    <div className="compare-area">
+      <div className="compare" ref={frame} style={{ aspectRatio: shape, width: `min(100cqw, ${shape * 100}cqh)` }}>
+        {split < 1 && what && (
+          <>
+            <Model what={what} split={split} shown={{ view, moment, course }} onFail={giveUp} />
+            <div className="compare-line" style={{ left: `${split * 100}%` }} />
+          </>
+        )}
+        {note && (
+          <p className="compare-note" role="status">
+            {note}
+          </p>
+        )}
         <div
-          className="compare-divider"
-          style={{ left: `${split * 100}%` }}
+          className={`compare-divider${split === 1 ? " compare-divider-rest" : ""}`}
+          style={{ left: `clamp(20px, ${split * 100}%, 100% - 20px)` }}
           role="slider"
           tabIndex={0}
-          aria-label="Video and model divider"
+          aria-label="Compare the video with the model"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
           aria-valuetext={`${percent}% video`}
           onPointerDown={down}
-          onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && follow(e)}
+          onPointerMove={drag}
+          onPointerUp={drop}
+          onPointerCancel={drop}
           onKeyDown={key}
         >
+          <span className="compare-hint" aria-hidden>
+            Compare with model
+          </span>
           <span className="compare-grip" aria-hidden />
         </div>
-      )}
+      </div>
     </div>
   );
 }
 
-function Model({ parsed, split, what, moment, course }: Props & { parsed: ParsedGcode; split: number }) {
+interface ModelProps {
+  what: PrintLayers;
+  split: number;
+  shown: Shown;
+}
+
+function Model({ onFail, ...props }: ModelProps & { onFail: (why: string) => void }) {
+  const load = useGcode(props.what.source, { cacheKey: props.what.cacheKey });
+  const failure = load.status === "error" ? load.message : null;
+  const fail = useEffectEvent(onFail);
+  useEffect(() => {
+    if (failure !== null) fail(`Can't show the model. ${failure}`);
+  }, [failure]);
+
+  if (load.status === "ready") return <Picture parsed={load.parsed} {...props} />;
+  return (
+    <p className="compare-note" role="status">
+      Loading the model…
+    </p>
+  );
+}
+
+function Picture({ parsed, what, split, shown }: ModelProps & { parsed: ParsedGcode }) {
+  const { view, moment, course } = shown;
   const isLive = moment === "live";
   const now = useLivePosition(parsed, what.live, isLive);
   const position = isLive
@@ -104,7 +172,7 @@ function Model({ parsed, split, what, moment, course }: Props & { parsed: Parsed
   const { layer, upTo, nozzle } = position ?? { layer: 0, upTo: 0, nozzle: null };
   return (
     <div className="compare-model" style={{ clipPath: `inset(0 0 0 ${split * 100}%)` }}>
-      <CameraRender parsed={parsed} view={what.view} bed={what.bed} filamentColors={what.filamentColors} layer={layer} upTo={upTo} nozzle={nozzle} />
+      <CameraRender parsed={parsed} view={view} bed={what.bed} filamentColors={what.filamentColors} layer={layer} upTo={upTo} nozzle={nozzle} />
       <span className="compare-label">
         {position ? `${position.exact ? "Layer" : "About layer"} ${layer + 1} of ${parsed.layers.count}` : "Waiting for the first layer"}
       </span>

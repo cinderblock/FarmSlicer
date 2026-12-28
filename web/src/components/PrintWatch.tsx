@@ -1,10 +1,14 @@
 // A print's video and its layers on its page: either one, or both side by
 // side (one above the other on a narrow screen). The model is never drawn
-// twice: while the player compares the picture with it, the layers step aside.
+// twice: once the divider over the video is let go, the layers step aside, and
+// they return when it goes back to the edge.
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router";
+import { usePicture } from "../cameraPicture";
+import { AT_REST, isComparing } from "../compare";
 import { watchView, type WatchView } from "../links";
+import type { PrinterCamera } from "../printerCameras";
 import { ACTIVE_PRINT, type PrintRecord } from "../printers";
 import Icon from "./Icon";
 import PrintPlayer from "./PrintPlayer";
@@ -27,6 +31,7 @@ export default function PrintWatch({
   camera,
   recordings,
   layers,
+  lens,
 }: {
   print: PrintRecord;
   /** There's a live view: the printer has a camera and is on this print. */
@@ -35,6 +40,8 @@ export default function PrintWatch({
   recordings: boolean;
   /** null: no G-code to show. */
   layers: PrintLayers | null;
+  /** The printer's own camera, where its place is known. */
+  lens: PrinterCamera | null;
 }) {
   const [params, setParams] = useSearchParams();
   // What the link says, else the last choice; a print that's over opens on
@@ -42,7 +49,9 @@ export default function PrintWatch({
   const [view, setView] = useState<WatchView>(
     () => watchView(params.get("view")) ?? (ACTIVE_PRINT.includes(print.status) ? rememberedView() : null) ?? "layers",
   );
-  const [comparing, setComparing] = useState(false);
+  const [swipe, setSwipe] = useState(AT_REST);
+  const comparing = !!layers && !!lens && isComparing(swipe);
+  const picture = usePicture(print.printer_id);
   // Still there to watch when the print ends, even without a recording.
   const [hasVideo, setHasVideo] = useState(false);
   if (!hasVideo && (camera || recordings)) setHasVideo(true);
@@ -58,7 +67,7 @@ export default function PrintWatch({
 
   const choose = (next: WatchView) => {
     setView(next);
-    setComparing((c) => c && next === "video");
+    if (next !== "video") setSwipe(AT_REST);
     try {
       localStorage.setItem(VIEW_KEY, next);
     } catch {
@@ -78,7 +87,7 @@ export default function PrintWatch({
   };
 
   return (
-    <div className="print-watch">
+    <div className="print-watch" style={{ "--picture": picture } as CSSProperties}>
       {hasVideo &&
         (layers ? (
           <WatchSwitch value={showing} onChange={choose} />
@@ -94,9 +103,9 @@ export default function PrintWatch({
             camera={camera}
             recordings={recordings}
             file={layers}
-            compare={layers?.view ? { ...layers, view: layers.view } : null}
-            comparing={comparing}
-            onComparing={setComparing}
+            lens={lens}
+            swipe={swipe}
+            onSwipe={setSwipe}
             beside={showLayers}
           />
         )}
