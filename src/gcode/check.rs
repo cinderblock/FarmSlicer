@@ -26,7 +26,7 @@ use super::lex::{self, Command, Lexed, Value};
 
 /// Bumped whenever the checker changes what it reports, so stored results
 /// from an older checker are redone.
-pub const CHECKER_VERSION: u32 = 2;
+pub const CHECKER_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -415,6 +415,8 @@ struct Sim<'a> {
     z_drop_unknown: f64,
     e_pos: f64,
     tool: u32,
+    /// Filament pulled back and not yet pushed forward again, per tool, mm.
+    retracted: BTreeMap<u32, f64>,
     motion: Motion,
     nozzle: Heater,
     bed: Heater,
@@ -435,6 +437,7 @@ impl<'a> Sim<'a> {
             z_drop_unknown: 0.0,
             e_pos: 0.0,
             tool: 0,
+            retracted: BTreeMap::new(),
             motion,
             nozzle: Heater::default(),
             bed: Heater::default(),
@@ -933,8 +936,14 @@ impl<'a> Sim<'a> {
             let de = if self.e_relative { e } else { e - self.e_pos };
             self.e_pos = if self.e_relative { self.e_pos + e } else { e };
             delta[3] = de;
+            // Undoing a retraction uses no filament: only what goes past it.
+            let retracted = self.retracted.entry(self.tool).or_default();
             if de > 0.0 {
-                *self.stats.filament_mm.entry(self.tool).or_default() += de;
+                let undone = retracted.min(de);
+                *retracted -= undone;
+                *self.stats.filament_mm.entry(self.tool).or_default() += de - undone;
+            } else {
+                *retracted -= de;
             }
         }
 
@@ -1421,6 +1430,19 @@ M1020 S1
         // Absolute extrusion with resets.
         let c = run("M82\nG92 E0\nG1 X1 E4\nG1 X2 E6\nG92 E0\nG1 X3 E1\n");
         assert!((c.stats.filament_mm[&0] - 7.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn undoing_a_retraction_uses_no_filament() {
+        let c = run("M83\nG1 X1 E10\nG1 E-0.8\nG1 X5\nG1 E0.8\nG1 X6 E2\n");
+        assert!((c.stats.filament_mm[&0] - 12.0).abs() < 1e-9, "{:?}", c.stats.filament_mm);
+        // More than was pulled back counts; absolute extrusion reads the same.
+        let c = run("M82\nG92 E0\nG1 X1 E10\nG1 E9\nG92 E0\nG1 E1.5\n");
+        assert!((c.stats.filament_mm[&0] - 10.5).abs() < 1e-9, "{:?}", c.stats.filament_mm);
+        // Each tool undoes its own.
+        let c = run("M83\nT0\nG1 E-2\nT1\nG1 X1 E5\nT0\nG1 E3\n");
+        assert!((c.stats.filament_mm[&1] - 5.0).abs() < 1e-9, "{:?}", c.stats.filament_mm);
+        assert!((c.stats.filament_mm[&0] - 1.0).abs() < 1e-9, "{:?}", c.stats.filament_mm);
     }
 
     #[test]
