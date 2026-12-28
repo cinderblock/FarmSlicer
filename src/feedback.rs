@@ -142,8 +142,17 @@ fn frame(func: &str, loc: &str) -> String {
     format!("{} {}", func.trim(), loc).trim().to_string()
 }
 
-/// Which automatic report an occurrence belongs to.
+/// A page's read that never reached FarmSlicer: the request failed on the
+/// network, or a proxy answered with its own (HTML) error page.
+static UNREACHABLE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^GET /api/\S+ (?:failed: |→ 5\d\d: \s*<)").unwrap());
+
+/// Which automatic report an occurrence belongs to. Reads that never reached
+/// the server are all one report: an outage or a laptop waking up fails
+/// whatever the page was polling, worded by the browser and the proxy. Each
+/// occurrence keeps its own message.
 pub fn fingerprint(source: &str, message: &str, stack: Option<&str>) -> String {
+    let message = if source == "api" && UNREACHABLE.is_match(message) { "server unreachable" } else { message };
     let frame = stack.and_then(first_frame).unwrap_or_default();
     let digest = Sha256::digest(format!("{source}\n{}\n{frame}", normalize_message(message)).as_bytes());
     hex::encode(&digest[..16])
@@ -304,6 +313,25 @@ mod tests {
             normalize_message("Failed to fetch dynamically imported module: https://farm.example.com/assets/Slice-B1a2C3d4.js"),
             "Failed to fetch dynamically imported module: /assets/Slice.js"
         );
+    }
+
+    #[test]
+    fn an_outage_is_one_report() {
+        let of = |m: &str| fingerprint("api", m, None);
+        let outage = of("GET /api/prints failed: Failed to fetch");
+        for m in [
+            "GET /api/status failed: NetworkError when attempting to fetch resource.",
+            "GET /api/discovery failed: Load failed",
+            "GET /api/prints → 521: <!DOCTYPE html>\n<!--[if lt IE 7]>",
+            "GET /api/prints → 502: <html>\r\n<head><title>502 Bad Gateway</title>",
+        ] {
+            assert_eq!(of(m), outage, "{m}");
+        }
+        // FarmSlicer's own errors, and changes that got lost, stay apart.
+        for m in ["GET /api/prints → 500: database is locked", "POST /api/jobs failed: Failed to fetch"] {
+            assert_ne!(of(m), outage, "{m}");
+        }
+        assert_ne!(fingerprint("console", "GET /api/prints failed: Failed to fetch", None), outage);
     }
 
     #[test]
