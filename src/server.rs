@@ -57,20 +57,23 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// A printer's live status with manual specialty overrides applied.
+    /// A printer's live status with manual specialty overrides applied, and
+    /// the spools the inventory knows are in it.
     pub fn printer_status(&self, printer_id: &str) -> Option<crate::printer::PrinterStatus> {
         let mut s = self.printers.status(printer_id)?;
         crate::specialty::apply_status(&self.db, &mut s);
+        crate::inventory::apply_status(&self.db, &mut s);
         Some(s)
     }
 
-    /// Every connected printer's live status with manual specialty overrides applied.
+    /// Every connected printer's live status, as [`Self::printer_status`].
     pub fn printer_statuses(&self) -> Vec<crate::printer::PrinterStatus> {
         self.printers
             .statuses()
             .into_iter()
             .map(|mut s| {
                 crate::specialty::apply_status(&self.db, &mut s);
+                crate::inventory::apply_status(&self.db, &mut s);
                 s
             })
             .collect()
@@ -2076,6 +2079,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::projects_api::routes())
         .merge(crate::queue_api::routes())
         .merge(crate::pools::routes())
+        .merge(crate::inventory_api::routes())
         .merge(crate::integration::routes())
         .merge(crate::webhooks::routes())
         .merge(crate::notifications::routes())

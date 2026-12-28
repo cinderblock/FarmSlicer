@@ -170,6 +170,14 @@ can run in the user's browser.
   tools. Printing from a specialty spool requires selecting it explicitly and
   confirming (`ams_mapping` naming the slot plus `allow_specialty: true` over
   the API).
+- **Filament inventory:** stock per filament and colour, one main stock and
+  as many others as people want to run themselves. Spools with an RFID tag are
+  followed by themselves; other spools once someone says where they are.
+  Prints take what they used off their spools. Unopened spools are counted, or
+  numbered with a printed QR label. What runs low (by a minimum, or by how
+  fast it's used) shows a banner to the people who restock, and becomes an
+  order per supplier to buy from links, email, or print; what arrives goes
+  into stock.
 - **Farm floor:** a Guide page (how to slice or export, send, and look after
   plates, plus the farm's own notes); filament cost estimates (site price table); printer areas; print rules per group (max time, allowed
   materials; inherited, with a site default) whose violations wait for an
@@ -676,6 +684,11 @@ noted.
 | `GET/POST /api/printers`, `PATCH/DELETE /api/printers/{id}` | printers (changes: admins). `machine_preset` is the machine preset to slice with (`machine_profile` is only the model). The access code is write-only: responses carry `access_code_set`. `nozzle_priority` (dual-nozzle printers): `support-right` (default, also `""`), `support-left`, `slicer` |
 | `POST /api/printers/{id}/equipment` | the plate or nozzle was swapped: `{plate_type, nozzle_diameter}` (either). Who may is the site setting `equipment_editors`: `operators` (default: `printers.operate` and the printer's pool operators), `printers` (anyone who may print on it) or `managers`; printers carry `can_set_equipment`. A nozzle the printer reports (Bambu, Klipper, PrusaLink; `nozzle_reported`) is recorded by itself and can't be set |
 | `GET /api/printers/{id}/trays/specialty`, `PUT/DELETE /api/printers/{id}/trays/{slot}/specialty` | per-slot specialty spool overrides (same permission as `/equipment`, audited as `printer.tray_specialty`): `PUT` `{specialty: true\|false\|null, note?}` marks a tray specialty with an optional note, overrides an auto-detected specialty spool to ordinary (bound to the loaded spool so swapping in another specialty spool re-engages protection), or clears the override; `DELETE` reverts to auto-detection. Live statuses carry `specialty`, `specialty_source` (`auto`\|`manual`\|`override`), and `specialty_reason` on each tray |
+| `GET /api/inventory`, `/alerts`, `/catalog`, `/usage?days=` | filament stocks, filaments, levels (on hand, on order, use per day, days left, what to order) and trays with an unknown spool; what the caller's stocks should order; Bambu's colours by name; what was used. Prices only for people who run a stock |
+| `PUT /api/inventory/counts`, `/levels`, `/settings`, `POST /api/inventory/receive`, `/move` | (a stock's managers, `inventory.manage`) `{stock_id, counts: [{filament_id \| catalog: {filament_id, color}, unopened}]}`; `{stock_id, filament_id, min_spools, target_spools}`; `{lead_days, cover_days}` (`inventory.manage`); new spools `{stock_id, filament_id, spools, labelled}`; `{from, to, filament_id, spools}` |
+| `POST /api/inventory/filaments`, `PATCH /api/inventory/filaments/{id}`, `POST /api/inventory/stocks`, `PATCH/DELETE /api/inventory/stocks/{id}` | what one can buy (supplier, link, price; `all_colors` for its whole line); stocks, their managers and home printers (`inventory.manage`) |
+| `GET /api/inventory/spools?state=`, `GET/PATCH /api/inventory/spools/{id}`, `POST /api/inventory/spools/{id}/unload`, `POST /api/inventory/load` | spools known one by one, with their log; `{remaining_g, stock_id, filament_id, place, note, gone}`; say which spool is in a tray: `{printer_id, slot, spool_id}` or `{printer_id, slot, filament_id, stock_id, from_unopened, remaining_g}` (whoever may set the printer's equipment) |
+| `GET/POST /api/inventory/orders`, `POST /api/inventory/orders/prepare`, `GET/PATCH/DELETE /api/inventory/orders/{id}`, `POST /api/inventory/orders/{id}/receive` | refill orders: `prepare` `{stock_id}` drafts one per supplier for all that's low; `{supplier, note, lines, status}` (draft → ordered → received, or cancelled); `{lines: [{line_id, spools, labelled}]}` puts what arrived in stock |
 | `GET /api/printers/status`, `GET /api/printers/events` | live status of connected printers (with specialty tray state applied); the same as server-sent `status` events |
 | `GET /api/printer-protocols` | the protocols FarmSlicer speaks, what each can do (`capabilities`) and its connection fields |
 | `GET /api/printers/{id}/report` | the driver's raw view of the printer: Bambu's merged MQTT report, Klipper's objects, ... (admins) |
@@ -756,6 +769,7 @@ src/            Rust server: main.rs, server.rs (HTTP + jobs), db.rs (SQLite),
                 bambu/, moonraker/, octoprint/, prusalink/, sdcp/ (drivers),
                 printing.rs + prints_api.rs (sending, tracking),
                 specialty.rs + db/specialty.rs (specialty spool detection & overrides),
+                inventory.rs + inventory_api.rs + db/inventory.rs (filament stock and orders),
                 outcomes.rs + db/outcomes.rs (how prints came out),
                 projects.rs + projects_api.rs + db/projects.rs (projects),
                 queue.rs + queue_api.rs + db/queue.rs (the print queue),

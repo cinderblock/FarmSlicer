@@ -116,8 +116,10 @@ pub fn bed_not_ready(state: &AppState, print: &PrintRecord) {
     }
 }
 
-/// A print has ended (or will never happen): move its queue entry along.
+/// A print has ended (or will never happen): take its filament off the
+/// spools (src/inventory.rs), and move its queue entry along.
 pub fn print_ended(state: &AppState, print: &PrintRecord, status: &str) {
+    crate::inventory::print_ended(state, print, status);
     let Some(entry) = state.db.queue_entry_of_print(&print.id) else { return };
     if entry.status != "sent" {
         return;

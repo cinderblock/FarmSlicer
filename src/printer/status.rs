@@ -48,6 +48,13 @@ pub struct Tray {
     /// The filament's id as profiles name it (`filament_id`, Bambu's
     /// `tray_info_idx`: "GFA00" = Bambu PLA Basic), when the printer says.
     pub filament_id: Option<String>,
+    /// The spool's own id, off its RFID tag (Bambu `tray_uuid`). Not sent
+    /// to clients: `spool` says what they need.
+    #[serde(skip)]
+    pub tag: Option<String>,
+    /// Filament on a full spool like this one, in grams.
+    #[serde(skip)]
+    pub weight_g: Option<i64>,
     /// Percent left, when the AMS knows (Bambu RFID spools).
     pub remain: Option<i64>,
     /// Grams left: `remain` of the spool's weight, when the AMS knows both.
@@ -70,6 +77,18 @@ pub struct Tray {
     /// manual note like `"Sam's spool"`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub specialty_reason: Option<String>,
+    /// The spool in it, when the inventory knows (src/inventory.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spool: Option<SpoolRef>,
+}
+
+/// A spool in the filament inventory.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct SpoolRef {
+    /// The number on its label.
+    pub id: i64,
+    pub filament_id: String,
+    pub stock_id: String,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]

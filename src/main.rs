@@ -22,6 +22,8 @@ mod groups;
 mod groups_api;
 mod incidents;
 mod integration;
+mod inventory;
+mod inventory_api;
 mod join_api;
 mod labels;
 mod live;
@@ -99,6 +101,7 @@ async fn main() {
         .unwrap_or_else(|_| PathBuf::from("extern/OrcaSlicer/resources"));
     let slicer = slicer::new_slicer(&resources_dir.to_string_lossy());
     let profile_store = profiles::ProfileStore::load(&resources_dir.join("profiles"));
+    inventory::init(&resources_dir.join("profiles"));
 
     let discovered = Arc::new(Mutex::new(HashMap::new()));
 
@@ -159,6 +162,7 @@ async fn main() {
     tokio::spawn(webhooks::run(state.clone()));
     tokio::spawn(dispatch::run(state.clone()));
     tokio::spawn(equipment::run(state.clone()));
+    tokio::spawn(inventory::run(state.clone()));
     // Check stored packages the current G-code checker hasn't seen.
     safety::spawn_recheck(state.clone());
 

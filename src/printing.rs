@@ -979,6 +979,9 @@ mod tests {
             specialty: false,
             specialty_source: None,
             specialty_reason: None,
+            tag: None,
+            weight_g: None,
+            spool: None,
         }
     }
 

@@ -51,6 +51,9 @@ Rules and traps for the Rust side. What each module is:
   the queue, dispatch, `nozzles::plan`, the Slice page's defaults, or MCP. A new
   automatic path must exclude them. Sending to one needs `ams_mapping` naming
   the slot plus `allow_specialty: true`.
+- A tray's `remain` counts only with an RFID tag (`Tray.tag`): external holders
+  report 0 with a full spool on them. Filament used is taken off spools in one
+  place, `inventory::print_ended`; readings correct it only between prints.
 - Jobs tagged `printer_id` at slicing time are not sent automatically. Sending
   is an explicit `POST /api/jobs/{id}/print`.
 

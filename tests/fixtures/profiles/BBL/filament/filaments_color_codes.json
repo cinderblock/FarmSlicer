@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "fila_color_code": "10101",
+      "fila_id": "GFA00",
+      "fila_type": "PLA Basic",
+      "fila_color_name": { "en": "Black", "de": "Schwarz" },
+      "fila_color": ["#000000FF"]
+    },
+    {
+      "fila_color_code": "10100",
+      "fila_id": "GFA00",
+      "fila_type": "PLA Basic",
+      "fila_color_name": { "en": "Jade White", "de": "Jadeweiß" },
+      "fila_color": ["#FFFFFFFF"]
+    },
+    {
+      "fila_color_code": "33102",
+      "fila_id": "GFG02",
+      "fila_type": "PETG HF",
+      "fila_color_name": { "en": "Black", "de": "Schwarz" },
+      "fila_color": ["#000000FF"]
+    }
+  ]
+}

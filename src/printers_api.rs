@@ -325,6 +325,7 @@ async fn status_events(
     })
     .map(move |mut status| {
         crate::specialty::apply_status(&db, &mut status);
+        crate::inventory::apply_status(&db, &mut status);
         status
     });
     let stream = futures_util::stream::iter(snapshot).chain(live).map(|status| {

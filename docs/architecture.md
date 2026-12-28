@@ -163,6 +163,18 @@ moves or removes a module updates its entry here in the same commit.
   naming the slot plus `allow_specialty: true` (`printing::specialty_in_mapping`,
   409 with `specialty_slots` otherwise, not bypassed by
   `ignore_mapping_problems`; recorded on `prints.allow_specialty`)
+- `src/inventory.rs` + `src/db/inventory.rs` + `src/inventory_api.rs` —
+  filament inventory (`plans/filament-inventory.md`): stocks with their own
+  managers, counted and numbered spools, a ledger (`spool_log`) of every
+  change, refill orders. `run` follows spools from printer reports (RFID tag =
+  identity, its reading corrects the ledger between prints; untagged trays
+  hold the spool someone named until they change); `print_ended` (from
+  `queue::print_ended`) takes a print's grams off its spools; `level` (pure,
+  unit-tested) says what's low and how much to order; `apply_status` puts
+  `spool` and an untagged spool's grams on each tray of a `PrinterStatus`.
+  `inventory.manage` or being a stock's manager gates changes, prices and
+  orders; `equipment::may_set` gates naming a tray's spool. Colour names come
+  from OrcaSlicer's `BBL/filament/filaments_color_codes.json`
 - `src/nozzles.rs` — each filament's nozzle on dual-nozzle printers (pure,
   unit-tested): `filament_printable`, then what the target printers have
   loaded per side (`Tray.nozzle`), then the printer's `nozzle_priority`,

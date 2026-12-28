@@ -93,6 +93,8 @@ capabilities!(Cap {
         "The Reports page: what the Slice page proposed against what jobs were made with.";
     AuditView = "audit.view", "Audit log",
         "Who changed accounts, roles, groups and settings, and who decided approvals.";
+    InventoryManage = "inventory.manage", "Manage filament stock",
+        "Every filament stock: spools, minimums, prices and refill orders; make stocks and choose who runs each one.";
 });
 
 capabilities!(GroupCap {

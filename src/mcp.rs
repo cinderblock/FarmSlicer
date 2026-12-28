@@ -948,6 +948,7 @@ fn loaded_trays_view(status: &Value) -> Vec<Value> {
                 "specialty",
                 "specialty_source",
                 "specialty_reason",
+                "spool",
             ],
         );
         if !item.contains_key("specialty") {

@@ -25,6 +25,8 @@ mod layers;
 pub use sessions::SessionInfo;
 mod specialty;
 pub use specialty::TraySpecialty;
+mod inventory;
+pub use inventory::{By, Filament, Holding, LogEntry, NewSpool, Order, Spool, Stock, USAGE_DAYS};
 pub use access::{AccessRule, Certification, PrintHold, Principal};
 pub use audit::{AuditFilter, NewAudit};
 pub use feedback::{ErrorOccurrence, Feedback, FeedbackFilter, NewFeedback, Recorded};
@@ -634,6 +636,7 @@ impl Db {
         shares::migrate(&conn);
         sessions::migrate(&conn);
         specialty::migrate(&conn);
+        inventory::migrate(&conn);
         // Custom G-code that failed its check or a print (src/incidents.rs).
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS gcode_incidents (

@@ -309,6 +309,9 @@ fn tray(t: &Value, unit: Option<i64>, nozzle: Option<i64>) -> Option<Tray> {
             .map(|c| format!("#{}", &c[..6])),
         name: text(&t["tray_sub_brands"]),
         filament_id: text(&t["tray_info_idx"]),
+        // All zeros without a tag.
+        tag: text(&t["tray_uuid"]).filter(|u| u.chars().any(|c| c != '0')),
+        weight_g: weight,
         remain,
         remain_g: remain.zip(weight).map(|(r, w)| (r * w + 50) / 100),
         nozzle_temp_min: int(&t["nozzle_temp_min"]),
@@ -317,6 +320,7 @@ fn tray(t: &Value, unit: Option<i64>, nozzle: Option<i64>) -> Option<Tray> {
         specialty: false,
         specialty_source: None,
         specialty_reason: None,
+        spool: None,
     };
     crate::specialty::resolve_tray(&mut tray, None);
     Some(tray)
