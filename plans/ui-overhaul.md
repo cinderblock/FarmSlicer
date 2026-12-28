@@ -111,7 +111,7 @@ more color, cleanup printer panels".
   bolder small icons; link color on print names; a direct report button for
   people who can't edit printers
 - Not taken from it: the "Label…" filter's name (older, on every list page)
-- [ ] Merge to master (a push deploys)
+- [x] Merged to master 2026-12-28 (a push deploys)
 
 ## Open questions for the user
 

@@ -2501,13 +2501,18 @@ a.card:hover {
   margin: 0;
 }
 
-/* The heading's own gap spaces these. */
-.printer-card h3 :is(.send-mode-yolo, .send-mode-confirm, .item-labels) {
+/* Their line's own gap spaces these. */
+.printer-card :is(.send-mode-yolo, .send-mode-confirm, .item-labels) {
   margin-left: 0;
 }
 
 .printer-model {
-  margin-top: -0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.4rem;
+  min-height: 1.7rem;
+  margin: -0.75rem 0 -0.25rem;
 }
 
 .card .printer-model {
@@ -2604,6 +2609,10 @@ a.card:hover {
 }
 
 @container (max-width: 310px) {
+  .print-controls.compact .btn-sm {
+    padding-inline: 0.55rem;
+  }
+
   .temp:nth-last-child(n + 4) .icon,
   .temp:nth-last-child(n + 4) ~ .temp .icon {
     display: none;

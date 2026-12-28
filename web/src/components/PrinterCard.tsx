@@ -428,7 +428,6 @@ export default function PrinterCard({
               auto
             </InfoTip>
           )}
-          <ItemLabels kind="printer" id={printer.id} />
         </h3>
         <span className="printer-header-end">
           <span className={`printer-state tone-${tone}`}>
@@ -478,13 +477,14 @@ export default function PrinterCard({
           )}
         </span>
       </div>
-      {printer.machine_profile && (
-        <p className="hint printer-model">
+      <div className="hint printer-model">
+        <span>
           {printer.machine_profile}
-          {printer.nozzle_diameter && ` · ${printer.nozzle_diameter} mm`}
-          {printer.plate_type && ` · ${plateLabel(printer.plate_type)}`}
-        </p>
-      )}
+          {printer.machine_profile && printer.nozzle_diameter && ` · ${printer.nozzle_diameter} mm`}
+          {printer.machine_profile && printer.plate_type && ` · ${plateLabel(printer.plate_type)}`}
+        </span>
+        <ItemLabels kind="printer" id={printer.id} />
+      </div>
 
       {note && <p className="hint">{note}</p>}
       {managesPrinters && !!openReports && (
