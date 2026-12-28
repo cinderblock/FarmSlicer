@@ -8,6 +8,7 @@ import { QuotaRulesEditor } from "../components/Quota";
 import GcodeIncidents from "../components/GcodeIncidents";
 import type { Rule } from "../groups";
 import { ruleText } from "../groups";
+import Icon from "../components/Icon";
 import PageHeader from "../components/PageHeader";
 import { assignableSiteRoles, roleName, useRoles } from "../roles";
 import { InputField } from "../components/FormFields";
@@ -48,6 +49,7 @@ export default function UsersPage() {
   const [role, setRole] = useState("user");
   const [remote, setRemote] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [inviteLink, setInviteLink] = useState<{
     username: string;
     url: string;
@@ -74,6 +76,7 @@ export default function UsersPage() {
       setUsername("");
       setRole("user");
       setRemote(false);
+      setAdding(false);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -151,7 +154,24 @@ export default function UsersPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Users" icon="users">
+      <PageHeader
+        title="Users"
+        icon="users"
+        actions={
+          manages && (
+            <button
+              className="btn-primary btn-inline"
+              aria-expanded={adding}
+              onClick={() => {
+                setError("");
+                setAdding((open) => !open);
+              }}
+            >
+              <Icon name="plus" /> Add user
+            </button>
+          )
+        }
+      >
         Sign-in is passkey-only. Adding a user gives you an invite link; send it to them and
         they enrol their own passkey. What each account may do comes from its{" "}
         <Link to="/roles">role</Link>: the owner (the first account, fixed) and admins do
@@ -167,6 +187,28 @@ export default function UsersPage() {
         only (no recovery codes, guest codes or API keys from there). Its invite link works from
         the internet too. Join links, recovery and setup stay local-only.
       </p>
+
+      {manages && adding && (
+        <form className="printer-form" onSubmit={create}>
+          <InputField label="Username" value={username} onChange={setUsername} required autoFocus autoComplete="off" />
+          <SelectField
+            label="Role"
+            value={role}
+            onChange={setRole}
+            options={assignable.map((r) => ({ id: r.id, label: r.name }))}
+          />
+          <CheckField selected={remote} onChange={setRemote}>
+            Remote access (the invite link and passkey sign-in work from the internet)
+          </CheckField>
+          <button className="btn-primary" type="submit" disabled={busy}>
+            {busy ? "Creating…" : "Create account and invite link"}
+          </button>
+          <button type="button" onClick={() => setAdding(false)}>
+            Cancel
+          </button>
+        </form>
+      )}
+      {error && <p className="login-error">{error}</p>}
 
       {inviteLink && (
         <div className="card api-key-reveal">
@@ -370,28 +412,6 @@ export default function UsersPage() {
 
       <GcodeIncidents user={incidentsOf} onClear={() => setIncidentsOf(null)} rev={rev} />
       {accessOf && <UserAccess userId={accessOf.id} username={accessOf.username} onClose={() => setAccessOf(null)} />}
-
-      {manages && (
-        <>
-      <h3>Add user</h3>
-      <form className="printer-form" onSubmit={create}>
-        <InputField label="Username" value={username} onChange={setUsername} required autoComplete="off" />
-        <SelectField
-          label="Role"
-          value={role}
-          onChange={setRole}
-          options={assignable.map((r) => ({ id: r.id, label: r.name }))}
-        />
-        <CheckField selected={remote} onChange={setRemote}>
-          Remote access (the invite link and passkey sign-in work from the internet)
-        </CheckField>
-        <button className="btn-primary" type="submit" disabled={busy}>
-          {busy ? "Creating…" : "Create account and invite link"}
-        </button>
-      </form>
-        </>
-      )}
-      {error && <p className="login-error">{error}</p>}
     </div>
   );
 }
