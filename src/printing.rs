@@ -304,9 +304,53 @@ fn with_known_colours(plate: &Plate, known: Option<Vec<Option<String>>>) -> Plat
     plate
 }
 
-/// A tray for each filament the plate uses: same material, nearest colour
-/// (any, in tray order, for a filament without one),
-/// each tray used once while unused ones remain. Index = filament id - 1;
+/// Is `tray` the very filament (not just the material) `f` was sliced for?
+/// `None` when either doesn't say.
+fn same_filament(f: &FilamentUse, tray: &Tray) -> Option<bool> {
+    let have = tray.filament_id.as_deref().filter(|id| !id.is_empty())?;
+    (!f.filament_id.is_empty()).then(|| f.filament_id == have)
+}
+
+/// Is less left on `tray` than `f` needs? `None` when the AMS can't tell.
+fn runs_short(f: &FilamentUse, tray: &Tray) -> Option<bool> {
+    match (tray.remain_g, tray.remain) {
+        (Some(left), _) => Some(f.used_g > left as f64),
+        (None, Some(percent)) => Some(percent == 0),
+        (None, None) => None,
+    }
+}
+
+/// How well each filament's tray in `mapping` suits it, for whoever decides
+/// whether to go with the suggestion. Same indices as `mapping`; `None` = no
+/// tray.
+pub fn explain_mapping(plate: &Plate, mapping: &[i64], status: Option<&PrinterStatus>) -> Vec<Option<String>> {
+    let mut why = vec![None; mapping.len()];
+    let Some(status) = status else { return why };
+    let trays = loaded_trays(status);
+    for f in &plate.filaments {
+        let i = f.id as usize - 1;
+        let Some(t) = mapping.get(i).and_then(|slot| trays.iter().find(|t| t.slot == *slot)) else { continue };
+        let kind = match same_filament(f, t) {
+            Some(true) => "the filament it was sliced for",
+            Some(false) => "the same material, but not the filament it was sliced for",
+            None => "the same material",
+        };
+        let left = match (t.remain_g, t.remain) {
+            (Some(g), _) => format!("about {g} g left"),
+            (None, Some(p)) => format!("about {p}% left"),
+            (None, None) => "unknown amount left".to_string(),
+        };
+        let name = t.name.as_deref().or(t.material.as_deref()).unwrap_or("?");
+        why[i] = Some(format!("{}: {name}, {kind}, {left}", crate::specialty::slot_label(t)));
+    }
+    why
+}
+
+/// A tray for each filament the plate uses: same material, nearest colour,
+/// each tray used once while unused ones remain. Between trays about as near
+/// (all of them, for a filament without a colour): one with enough left, then
+/// the very filament it was sliced for, then one whose amount is known, then
+/// tray order. Index = filament id - 1;
 /// -1 = not used by this plate (or nothing suitable is loaded).
 ///
 /// Specialty trays (`Tray::specialty`) are **never** chosen automatically:
@@ -336,7 +380,11 @@ pub fn suggest_mapping(plate: &Plate, status: Option<&PrinterStatus>) -> Vec<i64
                 let external_penalty = if is_external(t.slot) { 1e3 } else { 0.0 };
                 let reuse_penalty = if used.contains(&t.slot) { 1e6 } else { 0.0 };
                 let colour = if f.color.is_empty() { 0.0 } else { color_distance(&f.color, t.color.as_deref().unwrap_or("")) };
-                (t.slot, colour + external_penalty + reuse_penalty)
+                let short = runs_short(f, t);
+                let short_penalty = if short == Some(true) { 100.0 } else { 0.0 };
+                let other_penalty = if same_filament(f, t) == Some(false) { 50.0 } else { 0.0 };
+                let unknown_penalty = if short.is_none() { 20.0 } else { 0.0 };
+                (t.slot, colour + external_penalty + reuse_penalty + short_penalty + other_penalty + unknown_penalty)
             })
             .min_by(|a, b| a.1.total_cmp(&b.1));
         if let Some((slot, _)) = best {
@@ -1041,6 +1089,33 @@ mod tests {
         // No mapping (other firmware), or slots nobody reports: nothing known.
         assert_eq!(spool_colors(&[], &s), None);
         assert_eq!(spool_colors(&[7], &s), None);
+    }
+
+    #[test]
+    fn mapping_prefers_the_sliced_filament_with_enough_left() {
+        let spool = |slot, id: &str, left: Option<i64>, colour| Tray {
+            filament_id: Some(id.into()),
+            remain: left.map(|g| g / 10),
+            remain_g: left,
+            ..tray(slot, "PLA", colour)
+        };
+        let mut p = plate(vec![(1, "PLA", "")]);
+        p.filaments[0].filament_id = "GFA00".into();
+        p.filaments[0].used_g = 30.0;
+        // An unnamed PLA with an unknown amount, then the sliced filament.
+        let s = status_with(vec![spool(0, "GFL05", None, "#AF7933"), spool(1, "GFA00", Some(960), "#FFFFFF")]);
+        let m = suggest_mapping(&p, Some(&s));
+        assert_eq!(m, vec![1]);
+        let why = explain_mapping(&p, &m, Some(&s));
+        assert!(why[0].as_deref().is_some_and(|w| w.ends_with("the filament it was sliced for, about 960 g left")), "{why:?}");
+        assert_eq!(explain_mapping(&p, &[-1], Some(&s)), vec![None]);
+        // A spool that would run out gives way to one that may not.
+        let s = status_with(vec![spool(0, "GFA00", Some(5), "#FFFFFF"), spool(1, "GFL05", None, "#AF7933")]);
+        assert_eq!(suggest_mapping(&p, Some(&s)), vec![1]);
+        // A colour somebody chose still decides.
+        p.filaments[0].color = "#AF7933".into();
+        let s = status_with(vec![spool(0, "GFA00", Some(960), "#FFFFFF"), spool(1, "GFL05", None, "#AF7933")]);
+        assert_eq!(suggest_mapping(&p, Some(&s)), vec![1]);
     }
 
     #[test]

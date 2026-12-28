@@ -346,6 +346,8 @@ async fn job_targets(
                 // allow | approve | deny, why, and the rule's note.
                 "access": {"effect": access.effect, "why": access.why, "note": access.note},
                 "ams_mapping": mapping,
+                // Per filament, how well its tray suits it.
+                "ams_mapping_why": printing::explain_mapping(plate, &mapping, status.as_ref()),
                 "problems": printing::send_problems(plate, p, &mapping, status.as_ref()),
                 "status": status,
             })
