@@ -183,11 +183,32 @@ pub fn summarize(
         nozzle_diameter: nozzle_diameter(r),
         ams,
         external,
-        // 255 = nothing loaded.
-        active_slot: int(&r["ams"]["tray_now"]).filter(|&s| s != 255),
+        active_slot: active_slot(r),
         // Set by the link, which knows the model (`door_open`).
         door_open: None,
     }
+}
+
+/// The slot feeding the nozzle in use, numbered as [`tray`] numbers them.
+/// Dual-nozzle printers say it per extruder: `state` bits 4-7 name the
+/// extruder in use, and its `snow` is the AMS (bits 8-15) and the tray in it
+/// (bits 0-7, 255 = nothing loaded). Their `tray_now` is only the tray's
+/// place in its AMS. Elsewhere `tray_now` is the slot itself, 255 = nothing
+/// loaded.
+fn active_slot(r: &Value) -> Option<i64> {
+    let extruder = &r["device"]["extruder"];
+    if let Some(info) = extruder["info"].as_array().filter(|i| i.len() > 1) {
+        let current = (int(&extruder["state"])? >> 4) & 0xF;
+        let snow = int(&info.iter().find(|e| int(&e["id"]) == Some(current))?["snow"])?;
+        return match ((snow >> 8) & 0xFF, snow & 0xFF) {
+            (_, 255) => None,
+            // AMS-HT units (128 and up) hold one tray; 254 and 255 are the
+            // external holders.
+            (unit, _) if unit >= 128 => Some(unit),
+            (unit, index) => Some(unit * 4 + index),
+        };
+    }
+    int(&r["ams"]["tray_now"]).filter(|&s| s != 255)
 }
 
 /// The nozzle, as Bambu Studio reads it (`DevNozzleSystemParser`): the
@@ -462,6 +483,29 @@ mod tests {
         assert!(g.ams[0].trays[0].specialty);
         assert_eq!(g.ams[0].trays[0].specialty_source.as_deref(), Some("auto"));
         assert_eq!(g.ams[0].trays[0].specialty_reason.as_deref(), Some("PLA Glow"));
+    }
+
+    #[test]
+    fn dual_nozzle_printers_name_the_ams_in_use() {
+        let h2d = |state: i64, right: i64, left: i64| {
+            let report = json!({
+                "device": {"extruder": {"state": state, "info": [
+                    {"id": 0, "snow": right, "temp": 18}, {"id": 1, "snow": left, "temp": 19}]}},
+                "ams": {"tray_now": "1", "ams": []}
+            });
+            summarize(true, None, None, &report).active_slot
+        };
+        // Idle, as a real H2D reports it: the left extruder (1) in use.
+        assert_eq!(h2d(33042, 65535, 65279), None);
+        // Fourth AMS, second tray: slot 13, though `tray_now` says 1.
+        assert_eq!(h2d(33042, 65535, 0x0301), Some(13));
+        // The right nozzle in use.
+        assert_eq!(h2d(0x8102, 0x0002, 0x0301), Some(2));
+        // An AMS HT, and an external holder with a spool.
+        assert_eq!(h2d(33042, 65535, 0x8000), Some(128));
+        assert_eq!(h2d(0x8102, 0xFF00, 0x0301), Some(255));
+        // One nozzle: the slot itself.
+        assert_eq!(summarize(true, None, None, &json!({"ams": {"tray_now": "13"}})).active_slot, Some(13));
     }
 
     #[test]
