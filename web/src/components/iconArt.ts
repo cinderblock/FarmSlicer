@@ -81,6 +81,17 @@ export const ART: Partial<Record<IconName, Art>> = {
       ["fill", "a", "M3 10h18v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"],
     ],
   },
+  // A spool from the side: two flanges, and what's wound between them.
+  spool: {
+    a: "indigo",
+    b: "orange",
+    shapes: [
+      ["fill", "b", "M5 6h14v12H5z"],
+      ["line", "white", "M12 6.9v10.2"],
+      ["fill", "a", "M4 2.5h1.5A1.5 1.5 0 0 1 7 4v16a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 20V4A1.5 1.5 0 0 1 4 2.5z"],
+      ["fill", "a", "M18.5 2.5H20A1.5 1.5 0 0 1 21.5 4v16a1.5 1.5 0 0 1-1.5 1.5h-1.5A1.5 1.5 0 0 1 17 20V4a1.5 1.5 0 0 1 1.5-1.5z"],
+    ],
+  },
   library: {
     a: "teal",
     b: "pink",

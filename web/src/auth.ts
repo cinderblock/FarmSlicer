@@ -21,6 +21,7 @@ export type SiteCap =
   | "feedback.triage"
   | "integrations.manage"
   | "labels.manage"
+  | "inventory.manage"
   | "reports.view"
   | "audit.view";
 

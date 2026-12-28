@@ -15,6 +15,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { to: "/", label: "Printers", icon: "printer", keywords: "home status farm cameras" },
       { to: "/queue", label: "Queue", icon: "queue", keywords: "waiting dispatch send next" },
       { to: "/prints", label: "Prints", icon: "prints", keywords: "history outcomes" },
+      { to: "/filament", label: "Filament", icon: "spool", keywords: "inventory stock spools usage orders refill labels" },
     ],
   },
   {

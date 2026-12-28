@@ -7,6 +7,7 @@ import { FEEDBACK_CHANGED, newCount, prefillFor, type Counts, type FeedbackPrefi
 import ErrorBoundary from "./ErrorBoundary";
 import FeedbackDialog from "./FeedbackDialog";
 import InstallApp from "./InstallApp";
+import LowStockBanner from "./inventory/LowStockBanner";
 import CommandPalette from "./CommandPalette";
 import ArtIcon from "./ArtIcon";
 import Icon, { BrandMark } from "./Icon";
@@ -264,6 +265,7 @@ export default function Layout() {
       </nav>
       <main className="content">
         <UpdateBanner />
+        <LowStockBanner />
         <ErrorBoundary resetKey={location.pathname}>
           <Outlet />
         </ErrorBoundary>

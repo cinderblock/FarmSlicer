@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-28d",
+    date: "2026-12-28",
+    title: "Filament inventory",
+    highlights: [
+      "The new Filament page shows how much filament there is, how fast it's used, and how long it lasts. Prints take what they use off their spools, and Bambu spools with an RFID tag are recognized automatically.",
+      "Count unopened spools on the shelf, or give each one a number and a printed QR label. Scan it with a phone to put the spool in a printer or see what's left.",
+      "People who manage the filament get a warning when something runs low. FarmSlicer drafts the refill order with quantities, prices, and links to open, email, or print. It never buys anything itself.",
+      "Click or tap a spool on a printer's card to say which spool is loaded.",
+    ],
+  },
+  {
     id: "2026-12-28c",
     date: "2026-12-28",
     title: "Color icons and tidier printer cards",

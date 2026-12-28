@@ -162,6 +162,8 @@ export interface Tray {
   specialty_source?: "auto" | "manual" | "override" | null;
   /** Why it is specialty (auto-detected kind or manual note). */
   specialty_reason?: string | null;
+  /** The spool in it, when known (src/inventory.rs). */
+  spool?: { id: number; filament_id: string; stock_id: string } | null;
 }
 
 export interface AmsUnit {

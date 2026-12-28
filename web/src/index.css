@@ -9028,6 +9028,7 @@ a.btn-sm:hover {
 }
 .role-editor-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
@@ -9323,4 +9324,446 @@ tr[draggable="true"] {
 }
 .user-access h4 {
   margin: 0.75rem 0 0.35rem;
+}
+
+/* ---- Filament inventory (pages/Filament.tsx, components/inventory/) ---- */
+.low-stock-banner {
+  border-color: var(--warning);
+}
+.banner-actions {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+}
+.inv-tabs {
+  margin-bottom: 0.75rem;
+  overflow-x: auto;
+}
+.inv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.inv-toolbar > h3 {
+  margin: 0;
+}
+.inv-toolbar-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.inv-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.page :is(.inv-panel, .inv-edit-row .access-form, .inv-section .access-form) > h3 {
+  margin: 0;
+}
+.inv-section {
+  margin-bottom: 2rem;
+}
+.inv-section > .hint {
+  margin: 0 0 0.6rem;
+}
+.inv-used + .hint,
+.inv-labels + .hint,
+.inv-spool ~ :is(.btn-sm, .hint) {
+  margin-top: 0.75rem;
+}
+:is(.inv-actions, .banner-actions, .inv-order .page-head-actions) > a.btn-sm {
+  display: inline-flex;
+  align-items: center;
+}
+.inv-filament {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.inv-filament > span:last-child,
+.inv-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.inv-filament-name {
+  font-weight: 600;
+}
+.inv-filament .hint,
+.inv-stack .hint {
+  font-weight: 400;
+}
+.inv-low {
+  background: var(--tone-warning);
+  color: var(--warning);
+}
+.inv-confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.inv-edit-row > td {
+  background: var(--bg-inset);
+}
+.inv-edit-row .access-form {
+  margin-bottom: 0;
+}
+.inv-editor {
+  gap: 1rem;
+}
+.inv-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.inv-move .number-field {
+  width: 6rem;
+}
+.inv-count-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+.inv-count {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.inv-count-name,
+.inv-count > .inv-filament {
+  flex: 1;
+  min-width: 0;
+}
+.inv-count .number-field {
+  flex: 0 0 5rem;
+}
+.inv-count .number-field input {
+  width: 100%;
+}
+.inv-unknown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.inv-unknown .btn-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+/* The button whose form is open. */
+:is(.inv-unknown, .inv-actions, .inv-toolbar-actions) > .btn-sm[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--tone-accent);
+  color: var(--accent);
+}
+.inv-phone-only {
+  display: none;
+}
+.inv-load {
+  margin-bottom: 0;
+}
+.tray-which {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.inv-fill {
+  display: block;
+}
+.inv-low-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inv-low-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.inv-stock-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+}
+.inv-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.inv-checks .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .inv-tabs {
+    display: flex;
+  }
+  .inv-tabs button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 0.4rem;
+  }
+  .data-table.cards td[data-label] > .inv-filament {
+    flex: 1 1 8rem;
+  }
+  .data-table.cards .inv-edit-row > td {
+    background: none;
+  }
+  .inv-phone-only {
+    display: block;
+  }
+}
+
+/* Use over time: thin columns, the whole height is the target. */
+.inv-chart {
+  margin-bottom: 1rem;
+}
+.inv-total {
+  margin: 0 0 1.6rem;
+}
+.inv-total strong {
+  font-size: 1.5rem;
+}
+.inv-plot {
+  position: relative;
+  height: 180px;
+  margin-left: 3.4rem;
+  border-bottom: 1px solid var(--border-strong);
+  background: linear-gradient(var(--border), var(--border)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--border), var(--border)) 0 50% / 100% 1px no-repeat;
+}
+.inv-axis {
+  position: absolute;
+  left: -3.4rem;
+  width: 3rem;
+  transform: translateY(50%);
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  text-align: right;
+}
+.inv-columns {
+  display: flex;
+  height: 100%;
+}
+.info-tip.inv-column {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0 1px;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+.inv-column > span {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+}
+.info-tip.inv-column:hover {
+  background: var(--tone-neutral);
+}
+.inv-dates {
+  display: flex;
+  margin: 0.3rem 0 0 3.4rem;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+}
+.inv-dates > span {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* The last column is at the plot's edge: its date stays inside. */
+.inv-dates > span:last-child {
+  justify-content: flex-end;
+}
+
+/* One spool */
+.inv-spool {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+.inv-spool .inv-filament-name {
+  font-size: 1.15rem;
+}
+.inv-spool .access-form {
+  align-self: stretch;
+  margin: 0;
+}
+.inv-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+.inv-facts dt {
+  color: var(--text-dim);
+}
+.inv-facts dd {
+  margin: 0;
+}
+.inv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* An order, on screen and on paper */
+.inv-lines .number-field {
+  width: 6rem;
+}
+.inv-order-head {
+  margin-bottom: 0.75rem;
+}
+.inv-order-head > .form-field {
+  max-width: 22rem;
+}
+.inv-order-total {
+  margin: 0.75rem 0;
+}
+.inv-add-line {
+  max-width: 22rem;
+  margin-bottom: 1rem;
+}
+.inv-order .inv-actions {
+  margin: 1rem 0;
+}
+.inv-print-only,
+.inv-print-url {
+  display: none;
+}
+
+/* Labels are black on white paper in both themes: scanners need it. */
+.inv-label-size {
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+.inv-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4mm;
+}
+.inv-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.4em;
+  overflow: hidden;
+  border: 1px dashed #999;
+  background: #fff;
+  color: #000;
+  line-height: 1.25;
+  break-inside: avoid;
+}
+.inv-qr {
+  flex: 0 0 auto;
+  height: 100%;
+  max-width: 50%;
+}
+.inv-label-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.inv-label-small {
+  font-size: 0.85em;
+}
+.inv-label-number {
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+@media print {
+  html,
+  body,
+  .app,
+  .content {
+    display: block;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: #fff;
+    color: #000;
+  }
+  .topbar,
+  .sidebar,
+  .sidebar-backdrop,
+  .update-banner,
+  .modal-backdrop,
+  .page-head-actions,
+  .page-head-icon,
+  .inv-noprint {
+    display: none !important;
+  }
+  .inv-print-only,
+  .inv-print-url {
+    display: block;
+  }
+  .inv-print-url {
+    font-size: 0.75rem;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+  .inv-order,
+  .inv-order :is(h2, .hint, .page-sub, .data-table, .data-table :is(th, td)) {
+    border-color: #ccc;
+    background: none;
+    box-shadow: none;
+    color: #000;
+  }
+  .inv-labels-page > :not(.inv-labels, style) {
+    display: none;
+  }
+  .inv-labels.on-label {
+    display: block;
+  }
+  .on-label .inv-label {
+    border: none;
+    break-after: page;
+  }
+  .on-label .inv-label:last-child {
+    break-after: auto;
+  }
 }

@@ -193,6 +193,14 @@ async fn overview(State(state): App, Extension(CurrentUser(user)): Me) -> Json<V
         "settings": {"lead_days": rules.lead_days, "cover_days": rules.cover_days},
         "currency": crate::cost::Prices::load(db).currency,
         "can_manage_all": auth::can(&user, Cap::InventoryManage),
+        // To pick a stock's managers from.
+        "people": auth::can(&user, Cap::InventoryManage).then(|| {
+            db.list_users()
+                .iter()
+                .filter(|u| u.kind == "full" && u.suspended_at.is_none())
+                .map(|u| json!({"id": u.id, "username": u.username}))
+                .collect::<Vec<_>>()
+        }),
     }))
 }
 

@@ -698,6 +698,18 @@ moves or removes a module updates its entry here in the same commit.
   default on while following a print). `components/SlicedName.tsx`: a
   model's name that opens its preview, or says "Not sliced" with a Slice
   button (`/slice?from=`). Plan: `plans/sliced-view-everywhere.md`
+- `web/src/pages/Filament.tsx` — `/filament`: the inventory's tabs, each in
+  `components/inventory/` (`StockTab`, `SpoolsTab`, `UsageTab`, `OrdersTab`,
+  `SetupTab`; hooks in `hooks.ts`). `inventory.ts` has the types and the pure
+  helpers (levels in words, use per day, an order as text), unit-tested.
+  `pages/Spool.tsx` — `/filament/spools/:id`, where a label's QR code goes;
+  `pages/SpoolLabels.tsx` — labels to print, on sheets or a label printer
+  (`uqr`); `pages/FilamentOrder.tsx` — one order, which prints as a purchase
+  request (`@media print` in `index.css`). `LowStockBanner` is in
+  `Layout.tsx`, for people who can restock (what they hid is in
+  localStorage); `LoadSpool` says which spool is in a tray, from here and
+  from a printer card. Changes call `inventoryChanged()`, which reloads the
+  banner
 - `web/src/components/preview/` — the G-code preview. `GcodePreview.tsx`
   (`source={{url}}` or `{{data}}`: text, bytes or a Blob already in memory;
   optional `bed`, `filamentColors`): layer range slider (`LayerSlider.tsx`),

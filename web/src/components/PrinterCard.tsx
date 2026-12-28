@@ -35,6 +35,7 @@ import {
 } from "../printers";
 import { ActionMenu } from "./Choice";
 import { InputField } from "./FormFields";
+import LoadSpool from "./inventory/LoadSpool";
 
 type TempKind = "nozzle" | "bed" | "chamber";
 
@@ -136,8 +137,9 @@ function TraySwatch({
           : tray.specialty_source === "override"
             ? [`Marked as an ordinary spool (detected: ${tray.specialty_reason ?? "specialty"})`]
             : []),
+        ...(tray.spool ? [`Spool ${tray.spool.id}`] : []),
         ...(humidity != null ? [`AMS humidity level: ${humidity}`] : []),
-        ...(onSelect ? ["Click or tap to change whether it's a specialty spool"] : []),
+        ...(onSelect ? ["Click or tap to say which spool it is, or mark it as specialty"] : []),
       ]}
     />
   );
@@ -187,6 +189,18 @@ function PrinterAlert({ children }: { children: ReactNode }) {
   );
 }
 
+/** Which spool of the filament inventory is in the tray, and a way to say so. */
+function TraySpool({ tray, onAsk }: { tray: Tray; onAsk: () => void }) {
+  return (
+    <p className="tray-which">
+      {tray.spool ? <Link to={`/filament/spools/${tray.spool.id}`}>Spool {tray.spool.id}</Link> : "FarmSlicer doesn't know which spool this is."}{" "}
+      <button type="button" className="btn-sm" onClick={onAsk}>
+        {tray.spool ? "It's another one" : "Choose the spool"}
+      </button>
+    </p>
+  );
+}
+
 /** Inline popover/panel to mark a loaded spool as specialty, add a note, or override auto-detection. */
 function TraySpecialtyEditor({
   printerId,
@@ -212,6 +226,7 @@ function TraySpecialtyEditor({
   );
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
+  const [asking, setAsking] = useState(false);
 
   const save = async () => {
     setSaving(true);
@@ -232,17 +247,34 @@ function TraySpecialtyEditor({
     }
   };
 
-  return (
-    <div className="tray-specialty-editor" role="region" aria-label={`Specialty setting for ${slotLabel(tray)}`}>
-      <div className="tray-specialty-header">
-        <span className="tray-color" style={tray.color ? { background: tray.color } : undefined} />
-        <strong>
-          {slotLabel(tray)} · {tray.name ?? tray.material}
-        </strong>
-        <button type="button" className="btn-sm btn-ghost btn-icon" onClick={onClose} aria-label="Close">
-          <Icon name="x" size={14} />
-        </button>
+  const header = (
+    <div className="tray-specialty-header">
+      <span className="tray-color" style={tray.color ? { background: tray.color } : undefined} />
+      <strong>
+        {slotLabel(tray)} · {tray.name ?? tray.material}
+      </strong>
+      <button type="button" className="btn-sm btn-ghost btn-icon" onClick={onClose} aria-label="Close">
+        <Icon name="x" size={14} />
+      </button>
+    </div>
+  );
+
+  if (asking)
+    return (
+      <div className="tray-specialty-editor" role="region" aria-label={`Spool in ${slotLabel(tray)}`}>
+        {header}
+        <LoadSpool
+          tray={{ printer_id: printerId, slot: tray.slot, material: tray.material, name: tray.name, color: tray.color, tagged: false }}
+          onDone={() => setAsking(false)}
+          onClose={() => setAsking(false)}
+        />
       </div>
+    );
+
+  return (
+    <div className="tray-specialty-editor" role="region" aria-label={`Settings for ${slotLabel(tray)}`}>
+      {header}
+      <TraySpool tray={tray} onAsk={() => setAsking(true)} />
       <p className="hint">
         {isAutoDetected
           ? `Auto-detected as specialty (${tray.specialty_reason ?? tray.name ?? tray.material}). Specialty spools are never picked automatically.`

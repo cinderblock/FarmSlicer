@@ -69,6 +69,14 @@ export function localDateTime(sqlite: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? sqlite : d.toLocaleString();
 }
 
+/** The same without seconds, and without the year when it's this one. */
+export function shortDateTime(sqlite: string): string {
+  const d = new Date(sqlite.replace(" ", "T") + "Z");
+  if (Number.isNaN(d.getTime())) return sqlite;
+  const year = d.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return d.toLocaleString(undefined, { year, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
 export function formatDuration(sec: number | null | undefined): string {
   if (sec == null) return "—";
   const h = Math.floor(sec / 3600);

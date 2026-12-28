@@ -66,9 +66,17 @@ Pure, unit-tested (`inventory::level`), per stock and filament. On hand = unopen
 - [x] 1. Tables, ledger, levels, and orders (`src/db/inventory.rs`, `src/inventory.rs`), unit tests
 - [x] 2. Following spools: tray tags, readings, prints
 - [x] 3. API (`src/inventory_api.rs`), `tests/inventory-e2e.mjs`
-- [ ] 4. Web: page, spool page, order page, labels, banner, tray assignment
-- [ ] 5. Docs, changelog, full checks, design and copy review
-- [ ] 6. Ask before pushing: a push to master ships by itself
+- [x] 4. Web: page, spool page, order page, labels, banner, tray assignment
+- [x] 5. Docs, changelog, full checks, design and copy review (Gemini)
+- [x] 6. Pushed to master 2026-12-28, with the maintainer's go-ahead (a push ships by itself)
+
+## Findings
+
+- An untagged tray's `remain: 0` also reached printer cards as "0 g": `bambu/status.rs` now reports no amount for a tray whose tag is all zeros.
+- `tests/printers-e2e.mjs` fails on the build host with `write EPIPE` at line 326, with or without this branch (`ISSUES.md`); it passes in CI.
+- Pictures of the pages with sample data were taken in a headless browser. On a LAN with real printers, the Printers page lists them under "Detected on Network": don't publish pictures of that page.
+
+- The design review's points were taken, except renaming "Unopened spools" to "Unnumbered unopened spools": most people only count, and the form says when numbered spools are left out.
 
 ## Known limits
 
