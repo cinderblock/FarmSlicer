@@ -349,6 +349,29 @@ impl ProfileStore {
             .cloned()
     }
 
+    /// Why `name` is no machine preset, with the ones it may stand for: its
+    /// model's (a printer's `machine_profile` is a model), or those that
+    /// contain it. `None` = it is one.
+    pub fn unknown_machine(&self, name: &str) -> Option<String> {
+        let presets = self.instantiable_machines();
+        if presets.iter().any(|m| m.name == name) {
+            return None;
+        }
+        let mut near: Vec<&str> =
+            presets.iter().filter(|m| m.printer_model.as_deref() == Some(name)).map(|m| m.name.as_str()).collect();
+        if near.is_empty() && !name.trim().is_empty() {
+            let want = name.trim().to_lowercase();
+            near = presets.iter().filter(|m| m.name.to_lowercase().contains(&want)).map(|m| m.name.as_str()).collect();
+        }
+        near.truncate(6);
+        let hint = if near.is_empty() {
+            "GET /api/profiles/machines lists them".to_string()
+        } else {
+            format!("did you mean {}?", near.iter().map(|n| format!("\"{n}\"")).collect::<Vec<_>>().join(", "))
+        };
+        Some(format!("no machine preset is called \"{name}\": {hint}"))
+    }
+
     fn vendor_for_machine(&self, machine_name: &str) -> Option<&str> {
         self.machines
             .iter()

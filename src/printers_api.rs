@@ -48,6 +48,8 @@ fn view(state: &AppState, p: &Printer, tree: &Tree, viewer: &Viewer) -> Value {
         "name": p.name,
         "machine_profile": p.machine_profile,
         "nozzle_diameter": p.nozzle_diameter,
+        // The machine preset to slice with: that model with that nozzle.
+        "machine_preset": state.profile_store.resolve_machine_variant(&p.machine_profile, &p.nozzle_diameter),
         "protocol": p.protocol,
         // null: a protocol FarmSlicer doesn't speak (yet).
         "capabilities": protocol_of(p).map(|proto| proto.capabilities()),

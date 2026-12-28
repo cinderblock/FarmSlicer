@@ -90,6 +90,19 @@ export default defineConfig({
       },
     },
     {
+      // The API reference goes out with the app too (/api.md, which
+      // /llms.txt points at), for agents and scripts that have a farm's
+      // address but not the source: the README's "API" section.
+      name: "api-reference",
+      apply: "build",
+      generateBundle() {
+        const readme = readFileSync(resolve(__dirname, "../README.md"), "utf8").replace(/\r\n/g, "\n");
+        const section = readme.match(/^## API\n([\s\S]*?)(?=^## )/m)?.[1];
+        if (!section?.includes("`POST /api/jobs`")) this.error('README.md has no "## API" section with the routes');
+        this.emitFile({ type: "asset", fileName: "api.md", source: `# FarmSlicer API\n${section}` });
+      },
+    },
+    {
       name: "version-file",
       writeBundle() {
         writeFileSync(

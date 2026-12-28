@@ -74,6 +74,16 @@ r = await plan({ filaments: [PLA, SUPPORT], overrides: INTERFACE, printer_id: h2
 check(r.status === 200 && r.json.plan === null, "'let the slicer choose' gets no plan", json(r));
 r = await owner.patch(`/api/printers/${h2d}`, { nozzle_priority: "support-right" });
 
+// ---- machine presets ------------------------------------------------------------------
+r = await owner.get("/api/printers");
+check(r.json.find((p) => p.id === h2d)?.machine_preset === H2D, "a printer names its machine preset", json(r));
+for (const kind of ["processes", "filaments"]) {
+  r = await owner.get(`/api/profiles/${kind}?machine=${encodeURIComponent(H2D)}`);
+  check(r.status === 200 && r.json.length > 0, `${kind} for a preset`, json(r));
+  r = await owner.get(`/api/profiles/${kind}?machine=${encodeURIComponent("Bambu Lab H2D")}`);
+  check(r.status === 400 && r.json.error.includes(`"${H2D}"`), `${kind} for a model: 400 naming its presets`, json(r));
+}
+
 // ---- a job --------------------------------------------------------------------------
 function job(fields) {
   const fd = new FormData();

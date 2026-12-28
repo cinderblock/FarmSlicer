@@ -888,7 +888,7 @@ fn printers_view(printers: &Value, statuses: &Value) -> Value {
         .flatten()
         .map(|p| {
             let mut out =
-                pick(p, &["id", "name", "machine_profile", "nozzle_diameter", "protocol", "area", "plate_type", "configured"]);
+                pick(p, &["id", "name", "machine_profile", "machine_preset", "nozzle_diameter", "protocol", "area", "plate_type", "configured"]);
             if let Some(mode) = p["dispatch"].get("send_mode").filter(|m| !m.is_null()) {
                 out.insert("send_mode".into(), mode.clone());
             }

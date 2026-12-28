@@ -1,0 +1,42 @@
+# FarmSlicer
+
+> FarmSlicer slices 3D models and runs a farm of 3D printers. This page is for AI agents and scripts using this farm's API.
+
+## Connect
+
+- Ask the person you work for to create an API key on the Account page. It has that person's permissions.
+- MCP server: `/api/mcp` (Streamable HTTP), with the header `Authorization: Bearer <key>`. It has tools for printers, jobs, the queue, prints, and projects, but it doesn't slice. Use the REST API for that.
+- REST API: the same header. Every route is in the [API reference](/api.md).
+
+## Slice and print a model
+
+Already have a sliced `.gcode.3mf` or `.gcode` file? Send it to `POST /api/uploads` (multipart form, `file`) and go to step 5 with the `id` in the answer.
+
+1. `GET /api/printers` and `GET /api/printers/status`: choose a printer that is online, idle, and has the material you need. Note its `id` and `machine_preset`.
+2. `GET /api/profiles/processes?machine=<machine_preset>` and `GET /api/profiles/filaments?machine=<machine_preset>`: choose a process and a filament by `name`. URL-encode the preset.
+3. `POST /api/jobs` (multipart form): `model` (the STL or 3MF file), `machine` (the `machine_preset`), `process`, `filament` (repeat it for more than one), `printer_id`, and `source=server`. The answer has the job's `id`.
+4. `GET /api/jobs/<id>`: repeat every few seconds until `status` is `done`, `failed`, or `cancelled`. If it failed, `error` says why.
+5. `GET /api/jobs/<id>/targets?plate=1`: check that the print can go ahead.
+   - `blocked` must be empty. If `needs_review` or `needs_approval` isn't, a person has to decide: tell them what it says.
+   - Find your printer in `targets`. `incompatible` and `busy` must be null, and `problems` must be empty. `access.effect` is `allow`, `approve` (the print waits for approval), or `deny`.
+   - Check that `ams_mapping` names the spools you want. `ams_mapping_why` describes each one. The loaded spools are in `status.ams[].trays[]` and `status.external[]`, each with its `slot`.
+6. `GET /api/printers/<printer id>/snapshot`: look at the picture. If there is no picture, or the bed isn't clearly empty, stop and ask a person.
+7. `POST /api/jobs/<id>/print` (JSON): `{"printer_id": "...", "plate": 1, "ams_mapping": [...]}`. The answer has the print's `id`. Status 201 means the upload and print start right away. Status 202 means the print waits for approval.
+8. `GET /api/prints/<print id>`: follow `status` until it is `finished`, `failed`, or `cancelled`.
+
+To let the farm choose when and where to print, use `POST /api/queue` with `{"job_id": "...", "plate": 1}` instead of steps 5 to 8. `GET /api/queue` shows where it is.
+
+## AMS mapping
+
+`ams_mapping` has one `slot` number for each filament in the job, in order. Leave it out for printers without an AMS.
+
+- AMS: unit x 4 + tray, both counted from 0. The second tray of the fourth AMS is 13.
+- AMS HT: 128 and up.
+- External spool: 254 or 255.
+- Not used: -1.
+
+Never use a tray marked `specialty` unless the person asked for that filament. If they did, name its slot in `ams_mapping` and add `"allow_specialty": true` in step 7.
+
+## Report a problem
+
+`POST /api/feedback` (JSON): `{"kind": "bug", "message": "..."}`. `kind` is `printer`, `slicer`, `app`, `bug`, `idea`, or `other`. Add `job_id` or `printer_id` if it's about one.

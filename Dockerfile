@@ -109,7 +109,7 @@ RUN bun scripts/third-party-notices.mjs
 FROM web-deps AS web
 COPY web ./
 # The build serves these from dist/web (vite.config.ts reads them from ../).
-COPY LICENSE NOTICE TRADEMARKS.md ../
+COPY LICENSE NOTICE TRADEMARKS.md README.md ../
 COPY --from=notices /app/THIRD-PARTY-NOTICES.txt ../
 # The commit the web build names as its version (the context has no .git).
 # After the install so a new commit doesn't redo it.

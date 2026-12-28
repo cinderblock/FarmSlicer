@@ -212,10 +212,20 @@ async fn resolve_single_profile(
     Ok(Json(config))
 }
 
+/// 400 for a `machine` that is no preset: an empty list would look like a
+/// printer nothing fits.
+fn known_machine(state: &AppState, q: &ProfileQuery) -> Result<(), ApiError> {
+    match q.machine.as_deref().and_then(|m| state.profile_store.unknown_machine(m)) {
+        Some(why) => Err(api_err(StatusCode::BAD_REQUEST, why)),
+        None => Ok(()),
+    }
+}
+
 async fn list_processes(
     State(state): State<Arc<AppState>>,
     Query(q): Query<ProfileQuery>,
-) -> Json<Value> {
+) -> Result<Json<Value>, ApiError> {
+    known_machine(&state, &q)?;
     let processes: Vec<_> = match &q.machine {
         Some(machine) => state
             .profile_store
@@ -235,13 +245,14 @@ async fn list_processes(
             })
             .collect(),
     };
-    Json(json!(processes))
+    Ok(Json(json!(processes)))
 }
 
 async fn list_filaments(
     State(state): State<Arc<AppState>>,
     Query(q): Query<ProfileQuery>,
-) -> Json<Value> {
+) -> Result<Json<Value>, ApiError> {
+    known_machine(&state, &q)?;
     let prices = crate::cost::Prices::load(&state.db);
     let filaments: Vec<_> = match &q.machine {
         // With what each filament is and costs: the Slice page picks
@@ -276,7 +287,7 @@ async fn list_filaments(
             .map(|f| json!({"name": f.name, "vendor": f.vendor}))
             .collect(),
     };
-    Json(json!(filaments))
+    Ok(Json(json!(filaments)))
 }
 
 // -- Discovery --
@@ -1206,7 +1217,12 @@ async fn create_job(
         run_slice(&state_clone, &job_id, &config_json);
     });
 
+    // Without the merged config (hundreds of KB): only a browser that slices
+    // needs it at once, and `GET /api/jobs/{id}` has it.
     let mut body = json!(job);
+    if let Some(fields) = body.as_object_mut() {
+        fields.remove("config_json");
+    }
     body["project_id"] = json!(project_id);
     Ok((StatusCode::CREATED, Json(body)))
 }
