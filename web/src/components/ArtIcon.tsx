@@ -26,7 +26,6 @@ export default function ArtIcon({
       {art.shapes.map(([how, color, path], i) => (
         <path key={i} className={`art-${how} art-${color}`} d={path} />
       ))}
-      {name === "prints" && <path className="art-tick" d="M15.3 17.6l1.6 1.6 2.9-3.1" />}
     </svg>
   );
 }

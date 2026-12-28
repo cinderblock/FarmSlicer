@@ -107,6 +107,10 @@ more color, cleanup printer panels".
   Playwright: no backend needed, and the real farm isn't touched.
 - `.card p` outranked `.printer-error`, so errors on cards were grey.
 - [x] Icons, cards, changelog, docs
+- [x] Gemini design review: clearer white, black, low, and unknown spools;
+  bolder small icons; link color on print names; a direct report button for
+  people who can't edit printers
+- Not taken from it: the "Label…" filter's name (older, on every list page)
 - [ ] Merge to master (a push deploys)
 
 ## Open questions for the user

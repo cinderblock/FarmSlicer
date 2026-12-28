@@ -1,5 +1,5 @@
 import { ItemLabels } from "./Labels";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { printPath } from "../links";
 import { apiJson } from "../auth";
@@ -52,7 +52,9 @@ function Temp({ label, kind, t }: { label: string; kind: TempKind; t: { current:
       <span className="temp-value">
         {Math.round(t.current)}
         {heating && !reached && <span className="temp-target"> / {Math.round(t.target)}</span>}
-        <span className="temp-unit"> °C</span>
+        <span className="temp-unit">
+          °<span className="temp-c">C</span>
+        </span>
       </span>
       {heating && (
         <span className="temp-bar" aria-hidden="true">
@@ -142,13 +144,14 @@ function TraySwatch({
   const cls = `tray${active ? " tray-active" : ""}${tray.material ? "" : " tray-empty"}${tray.specialty ? " tray-specialty" : ""}${selected ? " tray-editing" : ""}`;
   const content = (
     <>
-      {/* The filament's colour, as high as what's left of it. */}
-      <span className="tray-spool">
-        {tray.material && (
-          <span
-            className="tray-spool-fill"
-            style={{ height: `${tray.remain ?? 100}%`, background: tray.color ?? undefined }}
-          />
+      {/* The filament's colour, as high as what's left of it; hatched when the printer can't say. */}
+      <span
+        className={`tray-spool${tray.material && tray.remain == null ? " unknown" : ""}`}
+        style={tray.material && tray.color ? ({ "--spool": tray.color } as CSSProperties) : undefined}
+      >
+        {/* Never so low that its colour can't be made out. */}
+        {tray.material && tray.remain !== 0 && (
+          <span className="tray-spool-fill" style={{ height: `${Math.max(16, tray.remain ?? 100)}%` }} />
         )}
         {tray.specialty && <Icon name="sparkles" size={12} className="tray-specialty-icon" />}
       </span>
@@ -444,21 +447,35 @@ export default function PrinterCard({
               </button>
             </Tip>
           )}
-          <ActionMenu
-            label="More"
-            icon="more"
-            ariaLabel={`More for ${printer.name}`}
-            onAction={(id) => {
-              if (id === "report") setReporting(true);
-              else if (id === "edit") onEdit?.();
-              else if (id === "remove") onRemove?.();
-            }}
-            options={[
-              ...(onEdit ? [{ id: "edit", label: "Edit printer", icon: "edit" as const }] : []),
-              { id: "report", label: "Report a problem", icon: "alert" as const },
-              ...(onRemove ? [{ id: "remove", label: "Remove printer", icon: "trash" as const, danger: true }] : []),
-            ]}
-          />
+          {onEdit || onRemove ? (
+            <ActionMenu
+              label="More"
+              icon="more"
+              ariaLabel={`More for ${printer.name}`}
+              onAction={(id) => {
+                if (id === "report") setReporting(true);
+                else if (id === "edit") onEdit?.();
+                else if (id === "remove") onRemove?.();
+              }}
+              options={[
+                ...(onEdit ? [{ id: "edit", label: "Edit printer", icon: "edit" as const }] : []),
+                { id: "report", label: "Report a problem", icon: "alert" as const },
+                ...(onRemove ? [{ id: "remove", label: "Remove printer", icon: "trash" as const, danger: true }] : []),
+              ]}
+            />
+          ) : (
+            // The only thing to do: no menu around it.
+            <Tip text="Report a problem">
+              <button
+                type="button"
+                className="btn-sm btn-ghost btn-icon"
+                aria-label={`Report a problem with ${printer.name}`}
+                onClick={() => setReporting(true)}
+              >
+                <Icon name="alert" size={18} />
+              </button>
+            </Tip>
+          )}
         </span>
       </div>
       {printer.machine_profile && (
@@ -487,7 +504,7 @@ export default function PrinterCard({
             maxLength={2000}
           />
           <span className="print-controls">
-            <button className="btn-sm" disabled={!report.trim()} onClick={sendReport}>
+            <button className="btn-sm btn-accent" disabled={!report.trim()} onClick={sendReport}>
               Send report
             </button>
             <button className="btn-sm" onClick={() => setReporting(false)}>

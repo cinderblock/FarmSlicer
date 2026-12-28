@@ -25,9 +25,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-28",
     title: "Color icons and tidier printer cards",
     highlights: [
-      "Every page has a new icon in color, in the sidebar, in search, and at the top of the page.",
-      "Printer cards are shorter and easier to scan: each spool shows its filament color, filled to how much is left, and temperatures fill up as the printer heats.",
-      "Editing or removing a printer and reporting a problem are now in the ⋯ menu at the top of its card.",
+      "Every page now has a color icon in the sidebar, in search, and in the page header.",
+      "Printer cards are shorter and easier to scan: each spool is drawn in its filament's color and filled to show how much is left, and temperature bars fill as the printer heats.",
+      "Reporting a problem moved to the top right of a printer's card. If you manage printers, it's in the ⋯ menu there, with editing and removing.",
     ],
     fixes: "Printer errors now show in red above the print, and short cards no longer stretch to match tall ones.",
   },

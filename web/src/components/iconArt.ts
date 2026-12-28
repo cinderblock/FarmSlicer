@@ -7,7 +7,7 @@ import type { IconName } from "./Icon";
 type ArtColor = "blue" | "indigo" | "purple" | "pink" | "red" | "orange" | "amber" | "green" | "teal" | "gray";
 
 /** How a shape is drawn: `soft` a pale fill, `fill` a solid one, `line` a stroke. */
-type Shape = [how: "soft" | "fill" | "line", color: "a" | "b", path: string];
+type Shape = [how: "soft" | "fill" | "line", color: "a" | "b" | "white", path: string];
 
 interface Art {
   /** The main colour, and the one that picks out a detail (index.css `--art-*`). */
@@ -28,17 +28,17 @@ export const ART: Partial<Record<IconName, Art>> = {
     shapes: [
       ["soft", "a", "M5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13A2.5 2.5 0 0 1 5.5 3z"],
       ["line", "a", "M5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13A2.5 2.5 0 0 1 5.5 3zM3 7.5h18"],
-      ["fill", "a", "M9.5 6h5v3.5L12 12 9.5 9.5z"],
-      ["fill", "b", "M8 14h8v4H8z"],
+      ["fill", "a", "M8.5 6h7v3.2L12 12.7 8.5 9.2z"],
+      ["fill", "b", "M7.5 14.3h9V18h-9z"],
     ],
   },
   queue: {
     a: "purple",
     b: "amber",
     shapes: [
-      ["soft", "a", "M4.5 10h15a1.5 1.5 0 0 1 0 5h-15a1.5 1.5 0 0 1 0-5zM4.5 16.5h15a1.5 1.5 0 0 1 0 5h-15a1.5 1.5 0 0 1 0-5z"],
-      ["line", "a", "M7 12.5h10M7 19h7"],
       ["fill", "b", "M4.5 2.5h15A1.5 1.5 0 0 1 21 4v3a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 7V4a1.5 1.5 0 0 1 1.5-1.5z"],
+      ["fill", "a", "M4.5 10.5h15A1.5 1.5 0 0 1 21 12v1.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 13.5V12a1.5 1.5 0 0 1 1.5-1.5z"],
+      ["fill", "a", "M4.5 17h9a1.5 1.5 0 0 1 1.5 1.5V20a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 20v-1.5A1.5 1.5 0 0 1 4.5 17z"],
     ],
   },
   // A finished part on its plate, ticked.
@@ -46,10 +46,11 @@ export const ART: Partial<Record<IconName, Art>> = {
     a: "green",
     b: "teal",
     shapes: [
-      ["soft", "b", "M11 4l7 3.5v8L11 19l-7-3.5v-8z"],
-      ["line", "b", "M11 4l7 3.5v8L11 19l-7-3.5v-8zM4 7.5l7 3.5 7-3.5M11 11v8"],
-      ["fill", "a", circle(17.5, 17.5, 5)],
-      ["line", "a", "M3 21.5h7"],
+      ["soft", "b", "M10.5 2.5L19 7v8.5L10.5 20 2 15.5V7z"],
+      ["fill", "b", "M10.5 2.5L19 7l-8.5 4.5L2 7z"],
+      ["line", "b", "M10.5 11.5V19M3 7.5V15l7.5 4"],
+      ["fill", "a", circle(16.8, 16.8, 6)],
+      ["line", "white", "M14 17l2 2 3.7-4"],
     ],
   },
   slice: {
@@ -121,12 +122,11 @@ export const ART: Partial<Record<IconName, Art>> = {
   },
   guide: {
     a: "teal",
-    b: "amber",
+    b: "teal",
     shapes: [
-      ["soft", "a", circle(12, 12, 9)],
-      ["line", "a", circle(12, 12, 9)],
-      ["line", "b", "M9.5 9.3a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.5"],
-      ["fill", "b", circle(12, 16.8, 1.2)],
+      ["fill", "a", circle(12, 12, 10)],
+      ["line", "white", "M9.3 9.3a2.7 2.7 0 1 1 3.8 2.5c-.7.3-1.1.9-1.1 1.7v.3"],
+      ["fill", "white", circle(12, 17, 1.3)],
     ],
   },
   users: {
@@ -148,11 +148,10 @@ export const ART: Partial<Record<IconName, Art>> = {
   },
   shield: {
     a: "green",
-    b: "amber",
+    b: "green",
     shapes: [
-      ["soft", "a", "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"],
-      ["line", "a", "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"],
-      ["line", "b", "M8.7 12l2.3 2.3 4.3-4.3"],
+      ["fill", "a", "M12 2l9 3.4V12c0 5-3.8 9.1-9 10-5.2-.9-9-5-9-10V5.4z"],
+      ["line", "white", "M8.3 12l2.7 2.7 4.8-4.9"],
     ],
   },
   key: {
@@ -195,7 +194,7 @@ export const ART: Partial<Record<IconName, Art>> = {
   },
   integrations: {
     a: "purple",
-    b: "amber",
+    b: "orange",
     shapes: [
       ["line", "b", "M9 3v5M15 3v5"],
       ["fill", "a", "M5 8h14v3a7 7 0 0 1-14 0z"],

@@ -64,6 +64,14 @@ export default function PrintControls({
     }
   };
 
+  const speedLabel = compact ? (
+    <>
+      <Icon name="gauge" size={15} /> <span className="speed-word">Speed</span>
+    </>
+  ) : (
+    "Speed"
+  );
+
   if (!endpoint) return null;
   return (
     <span className={`print-controls${compact ? " compact" : ""}`}>
@@ -84,7 +92,7 @@ export default function PrintControls({
       )}
       {speedControl === "levels" && (
         <Choice
-          label="Speed"
+          label={speedLabel}
           className="inline-field speed-select"
           value={String(speed ?? 2)}
           onChange={(v) => setSpeed({ level: Number(v) })}
@@ -100,7 +108,7 @@ export default function PrintControls({
       )}
       {speedControl === "percent" && (
         <SelectField
-          label="Speed"
+          label={speedLabel}
           className="inline-field speed-select"
           value={String(percent)}
           onChange={(v) => setSpeed({ percent: Number(v) })}
