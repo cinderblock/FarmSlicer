@@ -68,6 +68,9 @@ s = await statusOf(id, (x) => x?.online && x.state === "IDLE");
 check(s?.online && s.state === "IDLE" && s.vendor_state === "IDLE", "with the password it's polled and idle", JSON.stringify(s));
 check(s?.nozzles?.[0]?.current === 24 && s.bed?.current === 23, "temperatures come through", JSON.stringify(s));
 
+r = await owner.get(`/api/printers/${id}/snapshot`);
+check(r.status === 404 && /no camera/.test(r.json.error), "no camera, no snapshot", json(r));
+
 // ---- sending ------------------------------------------------------------------------------
 const png = Buffer.from("89504e470d0a1a0a707275736130", "hex");
 const gcode = (model) =>

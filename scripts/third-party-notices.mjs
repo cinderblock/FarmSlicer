@@ -55,7 +55,7 @@ const TITLE = {
 
 const LICENSE_FILE = /^(licen[cs]e|copying|copyright|notice|unlicense)([-._].*)?$/i;
 // Files a crate keeps below its root that hold the licence of what it bundles.
-const EXTRA_FILES = { "openssl-src": ["openssl/LICENSE.txt"] };
+const EXTRA_FILES = { "openssl-src": ["openssl/LICENSE.txt"], "openh264-sys2": ["upstream/LICENSE"] };
 // Build dependencies whose output is linked in: openssl-src builds the vendored
 // OpenSSL 3 (the binary's only OpenSSL). Listed, but not followed further (its
 // own dependencies, like cc, only run at build time).

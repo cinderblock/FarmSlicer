@@ -10,6 +10,8 @@
 // checks pass.
 import { BASE, check, Client, SoftAuthenticator, register, finish } from "./lib.mjs";
 import { bracketsProject } from "./farm-lib.mjs";
+import { startFakeSdcp } from "./fake-sdcp/fake-sdcp.mjs";
+import { readFileSync } from "node:fs";
 
 console.log(`mcp e2e against ${BASE}`);
 
@@ -147,6 +149,30 @@ check(t.error?.code === -32602, "an unknown tool is a protocol error", JSON.stri
 t = await call(key, "get_job", {});
 check(t.isError && /job_id is required/.test(t.data), "a missing argument", JSON.stringify(t.raw));
 
+// ---- a look at a printer -------------------------------------------------------------------------
+const fake = await startFakeSdcp({ printSeconds: 4 });
+r = await owner.post("/api/printers", { name: "Bench Carbon", machine_profile: "Elegoo Centauri Carbon", nozzle_diameter: "0.4", protocol: "sdcp", address: fake.address });
+check(r.status === 201, "a printer with a camera", json(r));
+const printer = r.json.id;
+for (let i = 0; i < 60; i++) {
+  t = await call(key, "list_printers");
+  if (t.data.find((p) => p.id === printer)?.status?.online) break;
+  await new Promise((resolve) => setTimeout(resolve, 250));
+}
+const bed = readFileSync(new URL("./fixtures/camera/bed.jpg", import.meta.url));
+const asked = Date.now();
+t = await call(key, "get_printer_snapshot", { printer_id: printer });
+let content = t.raw.result?.content;
+check(!t.isError && content[1]?.type === "image" && content[1].mimeType === "image/jpeg" && Buffer.from(content[1].data, "base64").equals(bed), "get_printer_snapshot: the picture itself", JSON.stringify(t.raw).slice(0, 300));
+check(t.data.printer_id === printer && Date.parse(t.data.taken_at) >= asked && !t.raw.result.structuredContent, "and when it was taken", JSON.stringify(t.data));
+t = await call(key, "get_printer_snapshot", { printer_id: "no-such-printer" });
+check(t.isError && /no such printer/.test(t.data), "an unknown printer is a tool error", JSON.stringify(t.raw));
+r = await owner.post("/api/mcp/call", { name: "get_printer_snapshot", arguments: { printer_id: printer } });
+check(r.status === 200 && r.json.content[1]?.type === "image", "the signed-in page's agent gets it too", JSON.stringify(r.json).slice(0, 300));
+fake.camera.shows = "dark";
+t = await call(key, "get_printer_snapshot", { printer_id: printer });
+check(t.isError && /blank/.test(t.data), "a blank picture is a tool error", JSON.stringify(t.raw).slice(0, 300));
+
 // ---- the web app's tools (WebMCP, web/src/webmcp.ts) ---------------------------------------------
 r = await owner.get("/api/mcp/tools");
 check(r.status === 200 && r.json.tools.some((t) => t.name === "queue_plates"), "the signed-in page lists the tools", json(r));
@@ -176,6 +202,10 @@ const readKey = r.json.key;
 m = await request(readKey, "tools/list", {});
 const scoped = m.body.result.tools.map((t) => t.name).sort().join();
 check(scoped === "get_job,get_project,list_projects,whoami", "it sees only the tools its routes allow", scoped);
+for (const path of ["camera", "snapshot"]) {
+  const res = await fetch(`${BASE}/api/printers/${printer}/${path}`, { headers: { authorization: `Bearer ${readKey}` } });
+  check(res.status === 403, `nor reach a printer's ${path}`, String(res.status));
+}
 t = await call(readKey, "queue_plates", { job_id: job.id });
 check(t.isError && /can't use that tool/.test(t.data), "and can't call the others", JSON.stringify(t.raw));
 t = await call(readKey, "get_job", { job_id: job.id });
@@ -183,4 +213,5 @@ check(t.isError && /not found/.test(t.data), "nor see a job outside its group", 
 t = await call(readKey, "list_projects");
 check(!t.isError && !t.data.some((p) => p.id === project), "its projects are its group's", JSON.stringify(t.data));
 
+await fake.close();
 finish();

@@ -4,7 +4,7 @@
 // status asked for while the printer is quiet, sending plain G-code (1 MiB
 // parts, the file check, Cmd 128 with Elegoo's exact payload) and following
 // it to the end, pause / resume / stop, speed presets and temperatures,
-// the camera, and the picture the printer keeps per task. Throughout: no
+// the camera (live and snapshots), and the picture the printer keeps per task. Throughout: no
 // command the printer wouldn't expect (the fake "crashes" on those).
 //
 //   node tests/sdcp-e2e.mjs http://localhost:9337
@@ -13,6 +13,7 @@
 // checks pass. No dependencies beyond Node 22.
 import { BASE, check, Client, SoftAuthenticator, register, finish } from "./lib.mjs";
 import { startFakeSdcp } from "./fake-sdcp/fake-sdcp.mjs";
+import { readFileSync } from "node:fs";
 
 console.log(`sdcp e2e against ${BASE}`);
 
@@ -134,6 +135,27 @@ r = await owner.post(`/api/printers/${id}/cooldown`, {});
 check(r.status === 200 && fake.status.TempTargetNozzle === 0, "cool down", json(r));
 
 // ---- camera ----------------------------------------------------------------------------
+const snapshot = async (headers = { cookie: owner.cookie }) => {
+  const res = await fetch(`${BASE}/api/printers/${id}/snapshot`, { headers });
+  const body = Buffer.from(await res.arrayBuffer());
+  return { status: res.status, headers: res.headers, body, text: res.ok ? `${body.length} bytes` : body.toString() };
+};
+fake.camera.shows = "off";
+let still = await snapshot();
+check(still.status === 502 && /500/.test(still.text), "a camera that's off: the snapshot says why", still.text);
+fake.camera.shows = "bed";
+const asked = Date.now();
+still = await snapshot();
+const bed = readFileSync(new URL("./fixtures/camera/bed.jpg", import.meta.url));
+check(still.status === 200 && still.headers.get("content-type") === "image/jpeg" && still.body.equals(bed), "a snapshot is the camera's own JPEG", still.text);
+const takenAt = still.headers.get("x-taken-at");
+check(Date.parse(takenAt) >= asked && Date.parse(takenAt) <= Date.now() && still.headers.get("cache-control") === "no-store", "taken after it was asked for, never cached", takenAt);
+fake.camera.shows = "dark";
+still = await snapshot();
+check(still.status === 502 && /blank/.test(still.text), "a black picture is an error, not the last good one", still.text);
+fake.camera.shows = "bed";
+still = await snapshot({});
+check(still.status === 401, "signed out: no snapshot", still.text);
 const watch = (query = "") => new Promise((resolve) => {
   const ws = new WebSocket(`${BASE.replace("http", "ws")}/api/printers/${id}/camera${query}`, { headers: { cookie: owner.cookie } });
   ws.binaryType = "arraybuffer";

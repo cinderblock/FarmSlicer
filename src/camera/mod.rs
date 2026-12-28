@@ -3,16 +3,18 @@
 //! Three kinds of source (see [`CameraKind`]): Bambu's two (`bambu.rs`) and
 //! MJPEG over HTTP (`mjpeg.rs`, Klipper/OctoPrint webcams, Elegoo). H.264
 //! goes to browsers as access units they decode with WebCodecs (no
-//! transcoding here); everything else as JPEG frames.
+//! transcoding here, but for single pictures); everything else as JPEG frames.
 //!
 //! A feed starts when the first viewer subscribes and stops a little after
 //! the last one leaves, so each printer's camera has one upstream
 //! connection however many people watch. Late viewers get the stream setup
 //! and the frames since the last key frame (or the last JPEG), so they see
-//! a picture at once.
+//! a picture at once. A single picture (`still.rs`) is a short-lived viewer
+//! that waits for the next frame instead.
 
 mod bambu;
 mod mjpeg;
+pub mod still;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};

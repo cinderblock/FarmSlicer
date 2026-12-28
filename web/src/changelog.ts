@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-28",
+    date: "2026-12-28",
+    title: "AI agents can see the bed",
+    highlights: [
+      "An AI agent connected to FarmSlicer can now take a picture with a printer's camera to check that the bed is empty before it starts a print. FarmSlicer never reuses an old picture: if the camera can't take a fresh one, it tells the agent why.",
+    ],
+  },
+  {
     id: "2026-12-26",
     date: "2026-12-26",
     title: "High-flow Prusa printers accept standard-nozzle files",

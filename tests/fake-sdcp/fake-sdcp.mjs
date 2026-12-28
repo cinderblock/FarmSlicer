@@ -24,6 +24,7 @@
 // No dependencies beyond Node 22.
 import { createHash, randomUUID } from "node:crypto";
 import { createSocket } from "node:dgram";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { closer, parseMultipart, wsAccept } from "../fake-lib.mjs";
 
@@ -231,12 +232,18 @@ export async function startFakeSdcp({ printSeconds = 6, host = "127.0.0.1", wsPo
   });
 
   // ---- MJPEG camera (one viewer) -------------------------------------------------------
-  const jpeg = Buffer.from("ffd8ffe000104a46494600010100000100010000ffd9", "hex");
+  const picture = (name) => readFileSync(new URL(`../fixtures/camera/${name}.jpg`, import.meta.url));
+  const pictures = { bed: picture("bed"), dark: picture("dark") };
+  const camera = { shows: "bed" }; // "bed", "dark" (a black picture) or "off" (HTTP 500)
   let viewers = 0;
   const video = createServer((req, res) => {
     if (new URL(req.url, "http://fake").pathname !== "/video") {
       res.writeHead(404);
       return res.end();
+    }
+    if (camera.shows === "off") {
+      res.writeHead(500);
+      return res.end("no camera");
     }
     if (viewers >= 1) {
       res.writeHead(503);
@@ -244,7 +251,10 @@ export async function startFakeSdcp({ printSeconds = 6, host = "127.0.0.1", wsPo
     }
     viewers += 1;
     res.writeHead(200, { "Content-Type": "multipart/x-mixed-replace; boundary=foo" });
-    const t = setInterval(() => res.write(Buffer.concat([Buffer.from(`--foo\r\nContent-Type: image/jpeg\r\nContent-Length: ${jpeg.length}\r\n\r\n`), jpeg, Buffer.from("\r\n")])), 200);
+    const t = setInterval(() => {
+      const jpeg = pictures[camera.shows];
+      res.write(Buffer.concat([Buffer.from(`--foo\r\nContent-Type: image/jpeg\r\nContent-Length: ${jpeg.length}\r\n\r\n`), jpeg, Buffer.from("\r\n")]));
+    }, 200);
     res.on("close", () => {
       clearInterval(t);
       viewers -= 1;
@@ -270,6 +280,7 @@ export async function startFakeSdcp({ printSeconds = 6, host = "127.0.0.1", wsPo
   return {
     ports,
     mainboard,
+    camera,
     address: `${host}:${ports.http}?ws=${ports.ws}&video=${ports.video}`,
     files,
     received,

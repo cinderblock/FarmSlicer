@@ -14,7 +14,7 @@ use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path, Query, State};
 use axum::response::{IntoResponse, Response};
 use base64::Engine;
-use axum::http::StatusCode;
+use axum::http::{HeaderName, StatusCode, header};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::routing::get;
 use axum::{Extension, Json, Router};
@@ -32,6 +32,9 @@ use crate::printer::{Protocol, protocol_of};
 use crate::server::AppState;
 
 type ApiError = (StatusCode, Json<Value>);
+
+/// When a snapshot was taken (UTC, ISO 8601).
+pub const TAKEN_AT: HeaderName = HeaderName::from_static("x-taken-at");
 
 fn not_found() -> ApiError {
     (StatusCode::NOT_FOUND, Json(json!({"error": "no such printer"})))
@@ -565,6 +568,33 @@ async fn camera(
         .into_response())
 }
 
+/// `GET /api/printers/{id}/snapshot`: a still picture (JPEG, the camera's
+/// full size) taken now, `X-Taken-At` its time. 404 when the printer has no
+/// camera, 502 with the reason when there's no usable new picture.
+async fn snapshot(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Result<Response, ApiError> {
+    let p = state.db.get_printer(&id).ok_or_else(not_found)?;
+    let has_camera = protocol_of(&p).is_some_and(|proto| proto.capabilities().camera);
+    let failed = |message: String| {
+        let code = if has_camera { StatusCode::BAD_GATEWAY } else { StatusCode::NOT_FOUND };
+        (code, Json(json!({"error": message})))
+    };
+    // A live viewer: polled cameras are read at their full rate meanwhile.
+    let sub = match state.cameras.subscribe_existing(&p.id, ViewerMode::Live) {
+        Some(sub) => sub,
+        None => {
+            let kind = camera_kind(&state, &p).await.map_err(failed)?;
+            state.cameras.watch(CameraSource { printer_id: p.id, name: p.name, kind }, ViewerMode::Live)
+        }
+    };
+    let still = crate::camera::still::take(sub).await.map_err(failed)?;
+    let headers = [
+        (header::CONTENT_TYPE, "image/jpeg".to_string()),
+        (header::CACHE_CONTROL, "no-store".to_string()),
+        (TAKEN_AT, still.taken_at.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)),
+    ];
+    Ok((headers, still.jpeg).into_response())
+}
+
 fn text(v: Value) -> Message {
     Message::Text(v.to_string().into())
 }
@@ -787,4 +817,5 @@ pub fn routes() -> Router<Arc<AppState>> {
         )
         .route("/api/printers/{id}/report", get(raw_report))
         .route("/api/printers/{id}/camera", get(camera))
+        .route("/api/printers/{id}/snapshot", get(snapshot))
 }

@@ -62,6 +62,15 @@ describe("WebMCP", () => {
     expect(calls).toEqual([{ name: "list_jobs", arguments: { limit: 1 } }]);
   });
 
+  test("a picture comes back as MCP content", async () => {
+    const content = [
+      { type: "text", text: "{}" },
+      { type: "image", mimeType: "image/jpeg", data: "anBlZw==" },
+    ];
+    const { fetcher } = server(() => ({ body: { content, isError: false } }));
+    expect(await callTool("get_printer_snapshot", { printer_id: "p1" }, fetcher)).toEqual({ content });
+  });
+
   test("a tool error rejects with its message", async () => {
     const { fetcher } = server(() => ({ body: { content: [{ type: "text", text: "job not found (HTTP 404)" }], isError: true } }));
     await expect(callTool("get_job", {}, fetcher)).rejects.toThrow("job not found (HTTP 404)");

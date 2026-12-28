@@ -67,6 +67,8 @@ export async function callTool(name: string, input: Record<string, unknown>, fet
   if (!res.ok) throw new Error(body?.error ?? `HTTP ${res.status}`);
   const text: string = body?.content?.[0]?.text ?? "";
   if (body?.isError) throw new Error(text || "the tool failed");
+  // A picture (get_printer_snapshot): MCP's content list, as it came.
+  if (body?.content?.some((c: { type: string }) => c.type !== "text")) return { content: body.content };
   const structured = body?.structuredContent;
   if (structured === undefined) return text;
   // Lists come wrapped for MCP (structured content is an object).

@@ -389,9 +389,10 @@ export default function AccountPage() {
 
           <h3>Connect an AI agent</h3>
           <p className="hint">
-            Agents such as Claude Code can use FarmSlicer through its MCP server: list printers, jobs, and the
-            queue, queue plates, pause or stop prints, and manage projects. An agent can do what the API key can,
-            and nothing more. Create a key above for the agent, then add the server. For Claude Code:
+            Agents such as Claude Code can use FarmSlicer through its MCP server. They can look through a
+            printer's camera and list printers, jobs, and the queue. They can also queue plates, pause or stop
+            prints, and manage projects. An agent can do what the API key can, and nothing more. Create a key above
+            for the agent, then add the server. For Claude Code:
           </p>
           <pre className="hint">
             <code>{`claude mcp add --transport http farmslicer ${window.location.origin}/api/mcp --header "Authorization: Bearer fsk_…"`}</code>

@@ -44,6 +44,9 @@ Rules and traps for the Rust side. What each module is:
 - The printers' HTTP client accepts any certificate. Anything on the internet
   gets its own client with real roots, as `webhooks.rs` does.
 - Call `PrinterHub::sync()` after any change to a printer.
+- A camera snapshot is a frame that arrived after the request, or an error:
+  never the feed's backlog, never a blank picture (`camera/still.rs`). People
+  and agents decide from it that a bed is empty.
 - Specialty spools are never picked automatically: not by `suggest_mapping`,
   the queue, dispatch, `nozzles::plan`, the Slice page's defaults, or MCP. A new
   automatic path must exclude them. Sending to one needs `ams_mapping` naming

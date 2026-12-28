@@ -123,12 +123,15 @@ moves or removes a module updates its entry here in the same commit.
   polling: Klipper, OctoPrint, SDCP).
   `?mode=preview` (printer cards): key frames or JPEGs only, 0.1-2 fps by
   viewers and link speed (`camera::preview_fps`), priority changed over the
-  socket; web: `components/CameraView.tsx`, `CameraModal.tsx`, `camera.ts`
+  socket; web: `components/CameraView.tsx`, `CameraModal.tsx`, `camera.ts`.
+  `still.rs`: one new picture for `GET /api/printers/{id}/snapshot` and the
+  MCP tool, never from the backlog; H.264 key frames decoded with `openh264`
+  (`plans/camera-snapshot.md`)
 - `src/discovery/` — `ssdp.rs` (Bambu, shared port 2021), `mdns.rs`
   (`_moonraker._tcp`, `_octoprint._tcp`, `_prusalink._tcp`), `sdcp.rs`
   (`M99999` UDP broadcast)
 - `src/printers_api.rs` — printer CRUD (admins), status + SSE events,
-  `/api/printer-protocols`, cameras
+  `/api/printer-protocols`, cameras (live and snapshots)
 - `src/equipment.rs` — what a printer has fitted (`plans/printer-equipment.md`):
   `run` writes a nozzle the printer reports (`PrinterStatus.nozzle_diameter`,
   normalised by `printer::status::nozzle_mm`: Bambu `device.nozzle.info` or

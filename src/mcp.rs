@@ -22,6 +22,7 @@ use axum::http::{HeaderMap, Method, Request, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Extension, Json, Router};
+use base64::Engine;
 use serde_json::{Map, Value, json};
 use tower::ServiceExt;
 
@@ -187,6 +188,40 @@ struct Ctx {
 /// A tool's failure: the message the agent sees.
 type ToolResult = Result<Value, String>;
 
+/// What a tool gives back.
+enum Output {
+    Data(Value),
+    /// A JPEG the agent sees, and what to know about it.
+    Picture { about: Value, jpeg: Bytes },
+}
+
+impl Output {
+    /// The tools/call result.
+    fn result(self) -> Value {
+        let pretty = |v: &Value| serde_json::to_string_pretty(v).unwrap_or_default();
+        match self {
+            Output::Data(v) => {
+                let mut r = json!({"content": [{"type": "text", "text": pretty(&v)}], "isError": false});
+                r["structuredContent"] = if v.is_object() { v } else { json!({"items": v}) };
+                r
+            }
+            // No structured content: some clients show only that when there is
+            // any, and the picture would be lost.
+            Output::Picture { about, jpeg } => json!({
+                "content": [
+                    {"type": "text", "text": pretty(&about)},
+                    {
+                        "type": "image",
+                        "mimeType": "image/jpeg",
+                        "data": base64::engine::general_purpose::STANDARD.encode(&jpeg),
+                    },
+                ],
+                "isError": false,
+            }),
+        }
+    }
+}
+
 impl Ctx {
     /// One JSON-RPC message: a request gets an answer, a notification or a
     /// response from the client gets none.
@@ -260,19 +295,20 @@ impl Ctx {
             Err("this integration key can't use that tool".to_string())
         };
         Ok(match out {
-            Ok(v) => {
-                let text = serde_json::to_string_pretty(&v).unwrap_or_default();
-                let mut r = json!({"content": [{"type": "text", "text": text}], "isError": false});
-                r["structuredContent"] = if v.is_object() { v } else { json!({"items": v}) };
-                r
-            }
+            Ok(output) => output.result(),
             Err(msg) => json!({"content": [{"type": "text", "text": msg}], "isError": true}),
         })
     }
 
-    /// A request to FarmSlicer's own API with the caller's key. Errors are
-    /// the API's message, with its status.
+    /// A request to FarmSlicer's own API with the caller's key, for JSON.
     async fn api(&self, method: Method, path: &str, body: Option<Value>) -> ToolResult {
+        let (_, bytes) = self.request(method, path, body).await?;
+        Ok(if bytes.is_empty() { json!({"ok": true}) } else { json_or_text(&bytes) })
+    }
+
+    /// The same, for whatever it answers. Errors are the API's message, with
+    /// its status.
+    async fn request(&self, method: Method, path: &str, body: Option<Value>) -> Result<(HeaderMap, Bytes), String> {
         let router = ROUTER.get().ok_or("the API isn't ready")?.clone();
         let mut req = Request::builder().method(method).uri(path);
         for (name, value) in &self.headers {
@@ -284,16 +320,13 @@ impl Ctx {
         }
         .map_err(|e| e.to_string())?;
         let Ok(res) = router.oneshot(req).await; // the router never fails
-        let status = res.status();
-        let bytes = axum::body::to_bytes(res.into_body(), MAX_ANSWER).await.map_err(|e| e.to_string())?;
-        let value: Value = if bytes.is_empty() {
-            json!({"ok": true})
-        } else {
-            serde_json::from_slice(&bytes).unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&bytes).into_owned()))
-        };
+        let (parts, body) = res.into_parts();
+        let status = parts.status;
+        let bytes = axum::body::to_bytes(body, MAX_ANSWER).await.map_err(|e| e.to_string())?;
         if status.is_success() {
-            Ok(value)
+            Ok((parts.headers, bytes))
         } else {
+            let value = json_or_text(&bytes);
             let msg = value["error"].as_str().map(str::to_string).unwrap_or_else(|| match &value {
                 Value::String(s) if !s.is_empty() => s.clone(),
                 _ => status.canonical_reason().unwrap_or("error").to_string(),
@@ -301,6 +334,10 @@ impl Ctx {
             Err(format!("{msg} (HTTP {})", status.as_u16()))
         }
     }
+}
+
+fn json_or_text(bytes: &[u8]) -> Value {
+    serde_json::from_slice(bytes).unwrap_or_else(|_| Value::String(String::from_utf8_lossy(bytes).into_owned()))
 }
 
 fn initialize(params: &Value) -> Value {
@@ -357,6 +394,21 @@ const TOOLS: &[Tool] = &[
         read_only: true,
         destructive: false,
         routes: &[(Method::GET, "/api/printers"), (Method::GET, "/api/printers/status")],
+    },
+    Tool {
+        name: "get_printer_snapshot",
+        title: "Look at a printer",
+        description: "Takes a fresh, full-resolution picture from a printer's camera and says when it was taken. \
+            Call this before starting a print to check that the bed is empty. If anything is on the bed, or you \
+            can't tell (too dark, blocked, or out of view), don't start the print: ask someone instead of \
+            guessing. Takes a few seconds, and fails rather than returning an old or blank picture. Nothing \
+            changes on the printer.",
+        schema: || {
+            object(json!({"printer_id": {"type": "string", "description": "An id from list_printers."}}), &["printer_id"])
+        },
+        read_only: true,
+        destructive: false,
+        routes: &[(Method::GET, "/api/printers/x/snapshot")],
     },
     Tool {
         name: "list_jobs",
@@ -608,7 +660,20 @@ fn query(path: &str, pairs: &[(&str, Option<String>)]) -> String {
     if any { format!("{path}?{}", q.finish()) } else { path.to_string() }
 }
 
-async fn run(ctx: &Ctx, name: &str, a: &Args) -> ToolResult {
+async fn run(ctx: &Ctx, name: &str, a: &Args) -> Result<Output, String> {
+    match name {
+        "get_printer_snapshot" => {
+            let id = a.id("printer_id")?;
+            let (headers, jpeg) = ctx.request(Method::GET, &format!("/api/printers/{id}/snapshot"), None).await?;
+            let taken_at = headers.get(crate::printers_api::TAKEN_AT).and_then(|v| v.to_str().ok());
+            Ok(Output::Picture { about: json!({"printer_id": id, "taken_at": taken_at}), jpeg })
+        }
+        _ => run_data(ctx, name, a).await.map(Output::Data),
+    }
+}
+
+/// The tools that answer with data.
+async fn run_data(ctx: &Ctx, name: &str, a: &Args) -> ToolResult {
     let flag = |k: &str| a.flag(k).then(|| "1".to_string());
     match name {
         "whoami" => ctx.api(Method::GET, "/api/me", None).await,
@@ -928,6 +993,15 @@ mod tests {
         assert_eq!(d["plates"][0]["filaments"][0]["material"], "PLA");
         assert_eq!(d["plates"][0]["check"]["findings"], 0);
         assert_eq!(job_summary(&job)["plates"], json!([1]));
+    }
+
+    #[test]
+    fn a_picture_comes_as_an_image_after_its_facts() {
+        let about = json!({"taken_at": "2026-01-02T03:04:05.000Z"});
+        let r = Output::Picture { about, jpeg: Bytes::from_static(b"jpeg") }.result();
+        assert!(r["content"][0]["text"].as_str().unwrap().contains("2026-01-02T03:04:05.000Z"));
+        assert_eq!(r["content"][1], json!({"type": "image", "mimeType": "image/jpeg", "data": "anBlZw=="}));
+        assert!(r.get("structuredContent").is_none());
     }
 
     #[test]
