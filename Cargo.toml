@@ -52,7 +52,7 @@ retina = { version = "0.4", default-features = false }
 # OpenH264 (BSD-2-Clause, built from source by its crate: needs a C++ compiler,
 # nothing else), its range flag read from the stream's setup (retina's parser).
 openh264 = "0.9"
-h264-reader = "0.9"
+h264-reader = "0.10"
 bytes = "1"
 base64 = "0.23"
 # Klipper (Moonraker), OctoPrint, PrusaLink, Elegoo: HTTP (uploads, REST) on
