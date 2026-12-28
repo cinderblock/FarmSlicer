@@ -24,6 +24,8 @@ use crate::printer::tls;
 
 pub const RTSP_PORT: u16 = 322;
 pub const JPEG_PORT: u16 = 6000;
+/// Printers send at least a frame a second: a longer silence is a dead link.
+const STALL: Duration = Duration::from_secs(15);
 
 /// Bambu model ids whose camera is the port-6000 JPEG stream.
 const JPEG_MODELS: &[&str] = &["C11", "C12", "N1", "N2S"];
@@ -82,8 +84,7 @@ pub async fn run_jpeg(
         if idle.should_stop(tx) {
             return Ok(());
         }
-        // The printer sends ~1-2 frames a second; a long silence is a dead link.
-        match tokio::time::timeout(Duration::from_secs(15), stream.read_exact(&mut header)).await {
+        match tokio::time::timeout(STALL, stream.read_exact(&mut header)).await {
             Err(_) => return Err("the camera stopped sending (is the access code right?)".into()),
             Ok(Err(e)) => return Err(format!("camera stream: {e} (is the access code right?)")),
             Ok(Ok(_)) => {}
@@ -257,6 +258,7 @@ pub async fn run_rtsp(
     }
 
     let mut idle = Idle::default();
+    let mut last_frame = tokio::time::Instant::now();
     let mut check = tokio::time::interval(Duration::from_secs(2));
     loop {
         tokio::select! {
@@ -264,6 +266,7 @@ pub async fn run_rtsp(
                 None => return Err("the camera ended the stream".into()),
                 Some(Err(e)) => return Err(format!("camera stream: {e}")),
                 Some(Ok(CodecItem::VideoFrame(frame))) => {
+                    last_frame = tokio::time::Instant::now();
                     if frame.has_new_parameters() {
                         if let Some(init) = init_from(session.streams()[video].parameters()) {
                             publish(tx, backlog, init);
@@ -282,6 +285,9 @@ pub async fn run_rtsp(
             _ = check.tick() => {
                 if idle.should_stop(tx) {
                     return Ok(());
+                }
+                if last_frame.elapsed() > STALL {
+                    return Err("the camera stopped sending".into());
                 }
             }
         }
