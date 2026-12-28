@@ -214,6 +214,8 @@ void load_config(Slic3r::DynamicPrintConfig& config, const std::string& json,
 {
     using namespace Slic3r;
     config.apply(FullPrintConfig::defaults());
+    // Its default is one entry whatever the printer; filled in below instead.
+    config.erase("nozzle_volume_type");
     if (!json.empty() && json != "{}") {
         TempConfigFile file(json);
         ConfigSubstitutionContext ctx(ForwardCompatibilitySubstitutionRule::EnableSilent);
@@ -250,18 +252,35 @@ void load_config(Slic3r::DynamicPrintConfig& config, const std::string& json,
     // Multi-extruder bookkeeping the desktop app does before slicing.
     const int filament_count = int(std::max<size_t>(1, vector_size(config, "filament_diameter")));
     const int extruder_count = int(std::max<size_t>(1, vector_size(config, "nozzle_diameter")));
+    {
+        // An entry per nozzle, the printer's own default where the job names
+        // none (PresetBundle does the same). An H2D refuses a file that says
+        // it for one nozzle only: "The right nozzle is not matched with
+        // slicing file".
+        auto& volumes = config.option<ConfigOptionEnumsGeneric>("nozzle_volume_type", true)->values;
+        const auto* defaults = config.option<ConfigOptionEnumsGeneric>("default_nozzle_volume_type");
+        for (size_t i = volumes.size(); i < size_t(extruder_count); ++i)
+            volumes.push_back(defaults && i < defaults->values.size() ? defaults->values[i] : int(nvtStandard));
+    }
     complete_flush_volumes(config, size_t(filament_count), size_t(extruder_count));
     fill_unknown_colours(config);
     {
         auto& fmap = config.option<ConfigOptionInts>("filament_map", true)->values;
         if (int(fmap.size()) < filament_count) fmap.resize(filament_count, 1);
         if (extruder_count == 1) std::fill(fmap.begin(), fmap.end(), 1);
-        if (!config.has("nozzle_volume_type")) {
-            auto* nvt = config.option<ConfigOptionEnumsGeneric>("nozzle_volume_type", true);
-            nvt->values.resize(extruder_count, nvtStandard);
-        }
     }
     config.normalize_fdm();
+}
+
+// libslic3r's refusals that point at the desktop app's preferences, in words
+// that work here.
+std::string explain(const std::string& error)
+{
+    if (error.rfind("Selected nozzle temperatures are incompatible", 0) == 0)
+        return "these filaments can't print on the same plate. Each one's printing temperature must be within the "
+               "others' recommended range, or the nozzle can clog. Put the parts on separate plates, or choose "
+               "filaments that print at similar temperatures";
+    return error;
 }
 
 const char* nozzle_side(int extruder) { return extruder == 0 ? "left" : "right"; }
@@ -806,7 +825,7 @@ Outcome slice_models(const std::vector<ModelInput>& models,
                 {
                     StringObjectException warning;
                     StringObjectException err = print.validate(&warning);
-                    if (!err.string.empty()) throw std::runtime_error(err.string);
+                    if (!err.string.empty()) throw std::runtime_error(explain(err.string));
                     if (!warning.string.empty()) out.warnings.push_back(prefix + warning.string);
                 }
 
