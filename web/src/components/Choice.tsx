@@ -40,6 +40,7 @@ import {
   parseColor,
 } from "react-aria-components";
 import { noteEdit } from "../appUpdate";
+import Icon, { type IconName } from "./Icon";
 
 export interface ChoiceOption {
   /** "" is an option too ("Every printer"). */
@@ -49,6 +50,10 @@ export interface ChoiceOption {
   detail?: string;
   /** A colour shown before the label in a list (a filament's). */
   color?: string;
+  /** Before the label, in an `ActionMenu`. */
+  icon?: IconName;
+  /** In an `ActionMenu`: it removes something. */
+  danger?: boolean;
   disabled?: boolean;
 }
 
@@ -233,6 +238,7 @@ export function Choice(props: FieldProps & { options: ChoiceOption[]; chips?: nu
 /** A button that opens a list of things to do: nothing stays chosen. */
 export function ActionMenu({
   label,
+  icon,
   ariaLabel,
   options,
   sections,
@@ -241,6 +247,8 @@ export function ActionMenu({
 }: {
   /** On the button. */
   label: string;
+  /** Shown instead of the label, which then only names the button. */
+  icon?: IconName;
   /** When the button alone doesn't say it all ("Merge with…"). */
   ariaLabel?: string;
   options?: ChoiceOption[];
@@ -250,16 +258,30 @@ export function ActionMenu({
   inViewer?: boolean;
 }) {
   const item = (o: ChoiceOption) => (
-    <MenuItem key={o.id} id={o.id} textValue={o.label} isDisabled={o.disabled} className="select-option">
-      {o.label}
+    <MenuItem
+      key={o.id}
+      id={o.id}
+      textValue={o.label}
+      isDisabled={o.disabled}
+      className={`select-option${o.danger ? " danger" : ""}`}
+    >
+      {o.icon || o.color ? (
+        <span className="select-option-label">
+          {o.icon && <Icon name={o.icon} size={15} />}
+          {o.color && <span className="filament-swatch" style={{ background: o.color }} aria-hidden="true" />}
+          {o.label}
+        </span>
+      ) : (
+        o.label
+      )}
     </MenuItem>
   );
   return (
     <MenuTrigger>
-      <Button className="menu-button" aria-label={ariaLabel}>
-        {label}
+      <Button className={icon ? "btn-sm btn-ghost btn-icon" : "menu-button"} aria-label={ariaLabel ?? (icon && label)}>
+        {icon ? <Icon name={icon} size={18} /> : label}
       </Button>
-      <Popover className={popoverClass(inViewer)} placement="bottom start" maxHeight={320}>
+      <Popover className={popoverClass(inViewer)} placement={icon ? "bottom end" : "bottom start"} maxHeight={320}>
         <Menu className="select-list" onAction={(id) => onAction(String(id))}>
           {sections
             ? sections.map((s) => (

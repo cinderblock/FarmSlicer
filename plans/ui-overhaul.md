@@ -92,6 +92,23 @@ dark themes, and keyboard-driven navigation. Asked for 2026-11-13 with
 - [ ] Possible next round: code-splitting (see above), Group page tabs,
   Profiles browser, Integrations and Settings as setting cards
 
+## Round 2: color icons and printer cards (branch `livelier-ui`)
+
+Asked for 2026-12-28: "liven up the webUI some more, maybe new icons with
+more color, cleanup printer panels".
+
+- Pages have two-color icons (`components/iconArt.ts`); buttons keep the
+  one-color ones, so color says "a place", not "an action".
+- Printer cards: errors first, then the job, temperatures, and spools. No box
+  inside a box. Edit, Remove, and Report a problem are in a menu; the camera is
+  one button in the header, and only while the preview isn't there to click.
+- Cards keep their own height (`align-items: start`).
+- Checked against made-up printers with the API mocked in headless
+  Playwright: no backend needed, and the real farm isn't touched.
+- `.card p` outranked `.printer-error`, so errors on cards were grey.
+- [x] Icons, cards, changelog, docs
+- [ ] Merge to master (a push deploys)
+
 ## Open questions for the user
 
 None.

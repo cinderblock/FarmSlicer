@@ -18,16 +18,14 @@ import {
   type FilamentUse,
   type PrinterStatus,
   type Tray,
+  trayAmount,
   type TrayGroup,
 } from "../printers";
 
-/** A spool this low gets the warning colour. */
-const LOW_PERCENT = 15;
 
 /** What's left on a spool: grams or percent, with a level bar when the percent is known. */
 export function TrayAmount({ tray }: { tray: Tray }) {
-  const left = tray.remain_g != null ? `${tray.remain_g} g` : tray.remain != null ? `${tray.remain}%` : "?";
-  const low = tray.remain != null && tray.remain <= LOW_PERCENT;
+  const { left, low } = trayAmount(tray);
   return (
     <span className={`tray-left${low ? " low" : ""}${tray.remain == null ? " unknown" : ""}`}>
       {left}

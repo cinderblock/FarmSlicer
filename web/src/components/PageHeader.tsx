@@ -1,5 +1,10 @@
-import type { ReactNode } from "react";
-import Icon, { type IconName } from "./Icon";
+import type { CSSProperties, ReactNode } from "react";
+import ArtIcon from "./ArtIcon";
+import type { IconName } from "./Icon";
+import { artColor } from "./iconArt";
+
+/** The icon's own colour, for the tile behind it. */
+const tint = (icon: IconName) => ({ "--tint": artColor(icon) }) as CSSProperties;
 
 /** A page's title, what the page is for, and its main actions (right). */
 export default function PageHeader({
@@ -19,8 +24,8 @@ export default function PageHeader({
       <div className="page-head-text">
         <h2>
           {icon && (
-            <span className="page-head-icon">
-              <Icon name={icon} size={20} />
+            <span className="page-head-icon" style={tint(icon)}>
+              <ArtIcon name={icon} size={25} />
             </span>
           )}
           {title}
@@ -46,8 +51,8 @@ export function EmptyState({
 }) {
   return (
     <div className="empty-state empty-rich">
-      <span className="empty-icon">
-        <Icon name={icon} size={26} strokeWidth={1.6} />
+      <span className="empty-icon" style={tint(icon)}>
+        <ArtIcon name={icon} size={34} />
       </span>
       <p className="empty-title">{title}</p>
       {children && <p className="empty-text">{children}</p>}

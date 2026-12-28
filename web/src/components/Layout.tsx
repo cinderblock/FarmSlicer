@@ -8,6 +8,7 @@ import ErrorBoundary from "./ErrorBoundary";
 import FeedbackDialog from "./FeedbackDialog";
 import InstallApp from "./InstallApp";
 import CommandPalette from "./CommandPalette";
+import ArtIcon from "./ArtIcon";
 import Icon, { BrandMark } from "./Icon";
 import { pageTitle, visibleSections } from "../nav";
 import { nextTheme, THEME_LABELS, useTheme } from "../theme";
@@ -158,7 +159,7 @@ export default function Layout() {
                       end={item.to === "/"}
                       className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
                     >
-                      <Icon name={item.icon} className="nav-icon" />
+                      <ArtIcon name={item.icon} className="nav-icon" />
                       <span className="nav-label">{item.label}</span>
                       {item.to === "/feedback" && fresh > 0 && (
                         <span className="feedback-count">

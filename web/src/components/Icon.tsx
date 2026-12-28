@@ -2,10 +2,11 @@ import { useId } from "react";
 
 // FarmSlicer's icons: simple strokes on a 24-unit grid, drawn for this app
 // (no icon package, so nothing to add to the notices). They take the text
-// colour and size with the font unless a size is given.
+// colour and size with the font unless a size is given. The pages' own icons
+// also come in colour: ArtIcon.tsx, drawn in iconArt.ts.
 
 const PATHS = {
-  printer: "M6 3h12v5H6zM4 8h16a1 1 0 0 1 1 1v8h-4M7 17H3V9a1 1 0 0 1 1-1M7 14h10v7H7zM17 11h.01",
+  printer: "M5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13A2.5 2.5 0 0 1 5.5 3zM3 7.5h18M10 7.5v2.5l2 2 2-2V7.5M7.5 17h9",
   calendar: "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",
   slice: "M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5",
   jobs: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
@@ -38,6 +39,7 @@ const PATHS = {
   sparkles: "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8zM5 3l.6 1.4L7 5l-1.4.6L5 7l-.6-1.4L3 5l1.4-.6z",
   code: "M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16",
   thermometer: "M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0zM12 9v7",
+  nozzle: "M8 3h8v7l-2.5 4h-3L8 10zM8 7h8M12 17.5v3.5",
   bed: "M3 15h18M5 15v4M19 15v4M7 11c1-1 2 1 3 0s2 1 3 0 2 1 3 0",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
   check: "M5 12.5l4.5 4.5L19 7",

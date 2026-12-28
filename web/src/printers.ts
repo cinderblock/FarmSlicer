@@ -575,6 +575,17 @@ export function trayPosition(t: Tray): string {
 
 export const nozzleName = (n: number) => (n === 1 ? "left" : "right");
 
+/** A spool with this much left or less is running out. */
+const LOW_PERCENT = 15;
+
+/** What's left on a spool in a few characters ("?" when the printer can't say), and whether that's little. */
+export function trayAmount(t: Tray): { left: string; low: boolean } {
+  return {
+    left: t.remain_g != null ? `${t.remain_g} g` : t.remain != null ? `${t.remain}%` : "?",
+    low: t.remain != null && t.remain <= LOW_PERCENT,
+  };
+}
+
 /** What's left on a spool ("about 370 g left (37%)"), or that nobody knows. */
 export function trayLeft(t: Tray): string {
   if (t.remain_g != null) return `about ${t.remain_g} g left${t.remain != null ? ` (${t.remain}%)` : ""}`;

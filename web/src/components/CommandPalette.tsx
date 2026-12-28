@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { useJson } from "../api";
 import type { NavSection } from "../nav";
 import type { ThemeChoice } from "../theme";
+import ArtIcon from "./ArtIcon";
 import Icon, { type IconName } from "./Icon";
 import { completeLabel, labelsMatching, matchScore, parseQuery } from "../search";
 import { scopeText, useLabels, type LabelKind } from "../labels";
@@ -226,7 +227,7 @@ export default function CommandPalette({
                   onMouseMove={() => i !== index && setActive(i)}
                   onClick={() => choose(e)}
                 >
-                  <Icon name={e.icon} className="palette-icon" />
+                  <ArtIcon name={e.icon} className="palette-icon" />
                   <span className="palette-label">{e.label}</span>
                   {e.hint && <span className="palette-hint">{e.hint}</span>}
                   {i === index && <Icon name="arrowRight" className="palette-go" size={14} />}

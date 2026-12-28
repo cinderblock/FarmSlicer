@@ -3,6 +3,7 @@ import { apiJson } from "../auth";
 import { errorText } from "../api";
 import type { Capabilities, PrinterStatus, PrintRecord } from "../printers";
 import { Choice, SelectField } from "./Choice";
+import Icon from "./Icon";
 
 /** Pause / resume / stop / speed for a print the viewer may control, as far
  * as the printer can do them. `url` defaults to the print's control endpoint;
@@ -12,6 +13,7 @@ export default function PrintControls({
   url,
   capabilities,
   status,
+  compact,
   onChange,
 }: {
   print?: PrintRecord;
@@ -20,6 +22,8 @@ export default function PrintControls({
   capabilities?: Capabilities | null;
   /** The printer's live status, when known (pause vs resume, current speed). */
   status?: PrinterStatus | null;
+  /** On one line, for a printer's card: the speed is always a list. */
+  compact?: boolean;
   onChange?: () => void;
 }) {
   const state = status?.state;
@@ -62,20 +66,20 @@ export default function PrintControls({
 
   if (!endpoint) return null;
   return (
-    <span className="print-controls">
+    <span className={`print-controls${compact ? " compact" : ""}`}>
       {canPause &&
         (paused ? (
           <button className="btn-sm" disabled={!!busy} onClick={() => act("resume")}>
-            {busy === "resume" ? "Resuming…" : "Resume"}
+            <Icon name="play" size={13} /> {busy === "resume" ? "Resuming…" : "Resume"}
           </button>
         ) : (
           <button className="btn-sm" disabled={!!busy} onClick={() => act("pause")}>
-            {busy === "pause" ? "Pausing…" : "Pause"}
+            <Icon name="pause" size={13} /> {busy === "pause" ? "Pausing…" : "Pause"}
           </button>
         ))}
       {canStop && (
         <button className="btn-sm btn-danger" disabled={!!busy} onClick={() => act("stop")}>
-          {busy === "stop" ? "Stopping…" : "Stop"}
+          <Icon name="stop" size={13} /> {busy === "stop" ? "Stopping…" : "Stop"}
         </button>
       )}
       {speedControl === "levels" && (
@@ -91,6 +95,7 @@ export default function PrintControls({
             { id: "4", label: "Ludicrous" },
           ]}
           disabled={!!busy}
+          chips={compact ? 0 : 4}
         />
       )}
       {speedControl === "percent" && (

@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-28c",
+    date: "2026-12-28",
+    title: "Color icons and tidier printer cards",
+    highlights: [
+      "Every page has a new icon in color, in the sidebar, in search, and at the top of the page.",
+      "Printer cards are shorter and easier to scan: each spool shows its filament color, filled to how much is left, and temperatures fill up as the printer heats.",
+      "Editing or removing a printer and reporting a problem are now in the ⋯ menu at the top of its card.",
+    ],
+    fixes: "Printer errors now show in red above the print, and short cards no longer stretch to match tall ones.",
+  },
+  {
     id: "2026-12-28b",
     date: "2026-12-28",
     title: "Compare with the model on any video",

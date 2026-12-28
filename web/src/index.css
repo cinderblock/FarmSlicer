@@ -52,6 +52,19 @@
   --label-purple: #c084fc;
   --label-pink: #f472b6;
 
+  /* Icons in colour (components/iconArt.ts), the same on both themes: they
+     sit beside words, so they can be brighter than text may be. */
+  --art-blue: #3b8eff;
+  --art-indigo: #7276f8;
+  --art-purple: #a65ef7;
+  --art-pink: #f0509f;
+  --art-red: #f05252;
+  --art-orange: #fb8427;
+  --art-amber: #f7b50c;
+  --art-green: #22c26c;
+  --art-teal: #14bfae;
+  --art-gray: #8b97ad;
+
   /* The 3D views, and what floats on them (JS colours: viewer/palette.ts) */
   --viewer-bg: #0d1117;
   --viewer-overlay: rgba(13, 17, 23, 0.85);
@@ -473,10 +486,40 @@ kbd {
 }
 
 .nav-link .nav-icon {
-  width: 1.15rem;
-  height: 1.15rem;
-  opacity: 0.85;
+  width: 1.35rem;
+  height: 1.35rem;
+  transition: transform 0.18s var(--ease);
 }
+
+.nav-link:hover .nav-icon {
+  transform: scale(1.12);
+}
+
+/* Icons in colour (components/ArtIcon.tsx): two colours each. */
+.art-icon {
+  flex-shrink: 0;
+}
+
+.art-a { --c: var(--a); }
+.art-b { --c: var(--b); }
+
+.art-fill { fill: var(--c); }
+
+.art-soft {
+  fill: var(--c);
+  opacity: 0.26;
+}
+
+.art-line,
+.art-tick {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art-tick { stroke: #ffffff; }
 
 .nav-label {
   flex: 1;
@@ -490,10 +533,6 @@ kbd {
 .nav-link.active {
   color: var(--accent);
   background: var(--tone-accent);
-}
-
-.nav-link.active .nav-icon {
-  opacity: 1;
 }
 
 .nav-link.active::before {
@@ -2401,19 +2440,25 @@ a.card:hover {
 /* Printer cards (live status) */
 .printer-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  /* A quiet printer's card is short, not stretched to a busy one's height. */
+  align-items: start;
 }
 
 .status-dot.status-paused { background: var(--warning); }
 
-/* A printer's card: a stripe in its state's colour along the top. */
+/* A printer's card: a stripe in its state's colour along the top, and a wash
+   of it behind the name. */
 .printer-card {
   --tone: var(--text-faint);
+  --wash: 9%;
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.75rem;
   overflow: hidden;
-  padding-top: 1.35rem;
+  padding: 1.1rem 1.1rem 1rem;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) var(--wash), var(--bg-card)) 0, var(--bg-card) 7rem);
 }
 
 .printer-card::before {
@@ -2429,11 +2474,7 @@ a.card:hover {
 .printer-card[data-tone="printing"] { --tone: var(--accent); }
 .printer-card[data-tone="paused"] { --tone: var(--warning); }
 .printer-card[data-tone="error"] { --tone: var(--error); }
-.printer-card[data-tone="offline"] { --tone: var(--text-faint); }
-
-.printer-card[data-tone="printing"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, var(--bg-card)) 0%, var(--bg-card) 40%);
-}
+.printer-card[data-tone="offline"] { --tone: var(--text-faint); --wash: 0%; }
 
 .printer-card[data-tone="error"] {
   border-color: color-mix(in srgb, var(--error) 40%, var(--border));
@@ -2442,6 +2483,14 @@ a.card:hover {
 .printer-card .printer-header {
   margin-bottom: 0;
   align-items: flex-start;
+}
+
+.printer-header-end {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.15rem;
+  margin: -0.2rem -0.35rem 0 0;
 }
 
 .printer-card h3 {
@@ -2454,39 +2503,111 @@ a.card:hover {
   margin: 0;
 }
 
-.printer-model {
-  margin-top: -0.35rem;
-  font-size: 0.82rem;
+/* The heading's own gap spaces these. */
+.printer-card h3 :is(.send-mode-yolo, .send-mode-confirm, .item-labels) {
+  margin-left: 0;
 }
 
-.temp-chip {
+.printer-model {
+  margin-top: -0.6rem;
+}
+
+.card .printer-model {
+  font-size: 0.8rem;
+}
+
+/* Temperatures side by side, each with how far along it is while heating. */
+.printer-temps {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.temp {
+  --heat: var(--text-faint);
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.35rem 0.5rem 0.45rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--tone-neutral);
+  white-space: nowrap;
+}
+
+.temp-nozzle.heating { --heat: var(--art-orange); }
+.temp-bed.heating { --heat: var(--art-pink); }
+
+.temp.heating {
+  background: color-mix(in srgb, var(--heat) 13%, transparent);
+}
+
+.temp-label {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  background: var(--tone-neutral);
+  gap: 0.25rem;
   color: var(--text-dim);
-  font-size: 0.78rem;
+  font-size: 0.7rem;
+}
+
+.temp-label .icon {
+  flex-shrink: 0;
+  color: var(--heat);
+}
+
+.temp-value {
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
-.temp-chip .temp-label {
-  color: var(--text-faint);
+.temp-target,
+.temp-unit {
+  color: var(--text-dim);
+  font-size: 0.74rem;
+  font-weight: 500;
 }
 
-.temp-chip .temp-value {
-  color: var(--text);
-  font-weight: 600;
+/* Four of them (two nozzles, a bed, a chamber): the heading target needs the room. */
+.temp:nth-last-child(n + 4) .temp-unit,
+.temp:nth-last-child(n + 4) ~ .temp .temp-unit {
+  display: none;
 }
 
-.temp-chip.heating {
-  background: color-mix(in srgb, #fb923c 16%, transparent);
-  color: #fb923c;
+.temp-bar {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--heat) 22%, transparent);
 }
 
-.temp-chip.heating.reached {
-  background: color-mix(in srgb, #f97316 22%, transparent);
+.temp-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--heat);
+  transition: width 0.6s var(--ease);
+}
+
+.temp.heating:not(.reached) .temp-bar > span {
+  animation: warming 1.6s ease-in-out infinite;
+}
+
+/* A narrow card: the speed keeps its line, four temperatures drop their icons. */
+@container (max-width: 325px) {
+  .print-controls.compact .field-label {
+    display: none;
+  }
+
+  .temp:nth-last-child(n + 4) .icon,
+  .temp:nth-last-child(n + 4) ~ .temp .icon {
+    display: none;
+  }
+}
+
+@keyframes warming {
+  50% { opacity: 0.45; }
 }
 
 .printer-progress {
@@ -2496,8 +2617,16 @@ a.card:hover {
   flex-wrap: wrap;
 }
 
+.percent-sign {
+  margin-left: 0.05em;
+  color: var(--text-dim);
+  font-size: 0.6em;
+  font-weight: 600;
+}
+
 .printer-percent {
-  font-size: 1.6rem;
+  font-size: 1.9rem;
+  line-height: 1.1;
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -2520,6 +2649,11 @@ a.card:hover {
 
 .progress-bar.progress-lg {
   height: 8px;
+}
+
+.printer-card[data-tone="paused"] .progress-fill,
+.printer-card[data-tone="error"] .progress-fill {
+  background: var(--tone);
 }
 
 .printer-card[data-tone="printing"] .progress-fill {
@@ -2546,12 +2680,6 @@ a.card:hover {
       16px 0,
       0 0;
   }
-}
-
-.printer-admin-actions {
-  display: inline-flex;
-  gap: 0.15rem;
-  margin-left: auto;
 }
 
 .btn-sm.btn-danger.btn-ghost {
@@ -2615,14 +2743,6 @@ a.card:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.printer-picture {
-  width: 100%;
-  max-height: 160px;
-  object-fit: contain;
-  border-radius: 6px;
-  background: var(--bg-surface);
-}
-
 .printer-state {
   display: inline-flex;
   align-items: center;
@@ -2642,7 +2762,8 @@ a.card:hover {
 .printer-state.tone-paused { background: var(--tone-warning); color: var(--warning); }
 .printer-state.tone-error { background: var(--tone-error); color: var(--error); }
 
-.printer-error {
+.printer-error,
+.card .printer-error {
   color: var(--error);
   font-size: 0.85rem;
   overflow-wrap: anywhere;
@@ -2659,14 +2780,34 @@ a.card:hover {
   white-space: nowrap;
 }
 
+.printer-alert {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--tone-error);
+  color: var(--error);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.printer-alert > .icon {
+  flex-shrink: 0;
+  margin-top: 0.12rem;
+}
+
+.printer-alert > span {
+  min-width: 0;
+}
+
+.printer-alert a {
+  color: inherit;
+}
+
 .printer-job {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: var(--radius-sm, 8px);
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
+  gap: 0.6rem;
 }
 
 .printer-job-head {
@@ -2684,8 +2825,8 @@ a.card:hover {
 }
 
 .printer-job-thumb {
-  width: 54px;
-  height: 54px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
   border-radius: 6px;
   background: var(--bg-inset, var(--bg-card));
@@ -2702,17 +2843,22 @@ a.card:hover {
   flex: 1;
 }
 
+.printer-job-name a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.printer-job-name a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
 .printer-job-name {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.printer-temps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
+/* What's loaded: an AMS is one row of four, an outside spool a cell beside it. */
 .printer-trays {
   display: flex;
   flex-wrap: wrap;
@@ -2720,34 +2866,75 @@ a.card:hover {
 }
 
 .ams-unit {
-  display: flex;
-  gap: 0.25rem;
+  display: grid;
+  flex: 4 1 13rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.2rem;
   padding: 0.25rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--tone-neutral);
+}
+
+.ams-unit.external {
+  flex: 1 1 3.4rem;
+}
+
+/* On its own, an outside spool stays the size of a tray. */
+.ams-unit.external:first-child {
+  max-width: 5rem;
 }
 
 .tray {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.15rem;
-  min-width: 2.6rem;
-  padding: 0.2rem;
-  border-radius: 4px;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.25rem;
   border: 1px solid transparent;
+  border-radius: 5px;
+}
+
+/* The spool: filled with its colour as high as what's left. */
+.tray-spool {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 2.1rem;
+  margin-bottom: 0.1rem;
+  border-radius: 4px;
+  background: var(--bg-inset);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.tray-spool-fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  border-radius: 4px;
+  background: repeating-linear-gradient(45deg, var(--border) 0 4px, var(--border-strong) 4px 8px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 28%, transparent);
+  transition: height 0.4s var(--ease);
+}
+
+.tray-amount {
+  color: var(--text-dim);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tray-amount.low {
+  color: var(--warning);
+  font-weight: 650;
 }
 
 .tray-active {
   border-color: var(--accent);
+  background: var(--tone-accent);
 }
 
-.tray-specialty {
-  border-color: color-mix(in srgb, var(--warning) 60%, var(--border));
-  border-style: dashed;
-  background: var(--tone-warning);
-}
-
+/* Specialty spools: a badge on the spool's corner. */
 .tray-editing {
   border-color: var(--accent);
   border-style: solid;
@@ -2761,29 +2948,23 @@ a.card:hover {
   cursor: pointer;
 }
 
-.tray-btn.tray-specialty {
-  background: var(--tone-warning);
-}
-
 .tray-btn:hover {
   border-color: var(--text-dim);
-}
-
-.tray-swatch-head {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .tray-specialty-icon {
   color: var(--warning);
 }
 
-.tray-swatch-head .tray-specialty-icon {
+.tray-spool .tray-specialty-icon {
   position: absolute;
-  top: -0.25rem;
-  right: -0.45rem;
+  top: -0.3rem;
+  right: -0.3rem;
+  box-sizing: content-box;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 1px var(--border-strong);
 }
 
 .tray-specialty-editor {
@@ -2795,6 +2976,10 @@ a.card:hover {
   border-radius: var(--radius-sm);
   background: var(--bg-inset);
   font-size: 0.84rem;
+}
+
+.tray-specialty-editor .segmented {
+  flex-wrap: wrap;
 }
 
 .tray-specialty-header {
@@ -2849,8 +3034,17 @@ a.card:hover {
 }
 
 .tray-material {
-  font-size: 0.7rem;
+  max-width: 100%;
+  overflow: hidden;
   color: var(--text-dim);
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tray .tray-material {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .tray-empty .tray-material {
@@ -2894,19 +3088,6 @@ a.card:hover {
 
 .tray-left.low .tray-level > span {
   background: var(--warning);
-}
-
-.printer-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: auto -0.35rem 0;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--border);
-}
-
-.printer-actions .btn-sm {
-  margin-right: 0;
 }
 
 /* Jobs and prints: thumbnails, upload */
@@ -2976,6 +3157,19 @@ a.card:hover {
   align-items: center;
 }
 
+/* On a printer's card: one line, the speed at its end. */
+.print-controls.compact {
+  display: flex;
+}
+
+.print-controls.compact .btn-sm {
+  margin-right: 0;
+}
+
+.print-controls.compact .speed-select {
+  margin-left: auto;
+}
+
 /* Group thumbnail logo */
 .logo-setting {
   display: flex;
@@ -3025,17 +3219,13 @@ a.card:hover {
   align-items: center;
   margin: 0;
   gap: 0.45rem;
-  color: #fb923c;
+  color: var(--art-orange);
 }
 
 .report-form {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-}
-
-.printer-actions {
-  flex-wrap: wrap;
 }
 
 .reports-panel {
@@ -6924,11 +7114,14 @@ a.btn-sm {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border-radius: var(--radius-sm);
-  background: var(--tone-accent);
-  color: var(--accent);
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--tint, var(--accent)) 26%, transparent),
+    color-mix(in srgb, var(--tint, var(--accent)) 10%, transparent)
+  );
 }
 
 .page-sub {
@@ -6964,12 +7157,11 @@ a.btn-sm {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 3.4rem;
-  height: 3.4rem;
+  width: 4.2rem;
+  height: 4.2rem;
   margin-bottom: 0.4rem;
   border-radius: 50%;
-  background: var(--tone-accent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--tint, var(--accent)) 16%, transparent);
 }
 
 .empty-title {
@@ -7447,10 +7639,11 @@ a.btn-sm {
 }
 
 .palette-icon {
+  width: 1.3rem;
+  height: 1.3rem;
   color: var(--text-dim);
 }
 
-.palette-item.active .palette-icon,
 .palette-go {
   color: var(--accent);
 }
@@ -7770,6 +7963,10 @@ a.btn-sm:hover {
 .select-option[data-disabled] {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.select-option.danger {
+  color: var(--error);
 }
 
 .select-option-label {

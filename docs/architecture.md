@@ -533,7 +533,10 @@ moves or removes a module updates its entry here in the same commit.
   explains itself (`info-tip-text` underlines plain words), `TipLines` for
   several lines.
 - `web/src/components/Icon.tsx` — the app's icons (hand-drawn SVG paths,
-  no icon package) and `BrandMark`; `PageHeader.tsx` — every page's
+  no icon package) and `BrandMark`. `ArtIcon.tsx` — the pages' icons in two
+  colours (sidebar, page title, empty list, search), drawn in `iconArt.ts` on
+  the `--art-*` tokens, which are for icons, never text. A page without a drawing
+  gets the plain icon. `PageHeader.tsx` — every page's
   title, subtitle and actions, plus `EmptyState` (icon, what's missing,
   the next step)
 - `web/src/nav.ts` — the pages by sidebar section (Farm, Make, Setup,
