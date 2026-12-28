@@ -297,7 +297,11 @@ fn tray(t: &Value, unit: Option<i64>, nozzle: Option<i64>) -> Option<Tray> {
         None => index,
     };
     // -1 / "0" when the AMS doesn't know (spools without an RFID tag).
-    let remain = int(&t["remain"]).filter(|r| (0..=100).contains(r));
+    // A tray that says it has no tag (all zeros) says 0 with a full spool in
+    // it: that's not knowing either.
+    let uuid = text(&t["tray_uuid"]);
+    let untagged = uuid.as_ref().is_some_and(|u| u.chars().all(|c| c == '0'));
+    let remain = int(&t["remain"]).filter(|r| !untagged && (0..=100).contains(r));
     let weight = int(&t["tray_weight"]).filter(|&w| w > 0);
     let mut tray = Tray {
         slot,
@@ -309,8 +313,7 @@ fn tray(t: &Value, unit: Option<i64>, nozzle: Option<i64>) -> Option<Tray> {
             .map(|c| format!("#{}", &c[..6])),
         name: text(&t["tray_sub_brands"]),
         filament_id: text(&t["tray_info_idx"]),
-        // All zeros without a tag.
-        tag: text(&t["tray_uuid"]).filter(|u| u.chars().any(|c| c != '0')),
+        tag: uuid.filter(|_| !untagged),
         weight_g: weight,
         remain,
         remain_g: remain.zip(weight).map(|(r, w)| (r * w + 50) / 100),
@@ -475,6 +478,15 @@ mod tests {
         // Percent of the spool's weight, in grams.
         assert_eq!((s.external[0].remain, s.external[0].remain_g), (Some(37), Some(370)));
         assert!(!s.ams[0].trays[0].specialty);
+
+        // Tagged spools say what's left; one without a tag says 0.
+        let spool = |uuid: &str, remain: i64| {
+            tray(&json!({"id": "0", "tray_type": "PLA", "tray_uuid": uuid, "remain": remain, "tray_weight": "1000"}), Some(0), None).unwrap()
+        };
+        let tagged = spool("0123456789ABCDEF0123456789ABCDEF", 0);
+        assert_eq!((tagged.tag.is_some(), tagged.remain), (true, Some(0)));
+        let plain = spool("00000000000000000000000000000000", 0);
+        assert_eq!((plain.tag, plain.remain, plain.remain_g), (None, None, None));
 
         // Specialty filaments auto-detect on summarize.
         let glow_report = json!({
