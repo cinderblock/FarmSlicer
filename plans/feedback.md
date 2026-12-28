@@ -69,6 +69,12 @@ Normalising: UUIDs, long hex runs and numbers become placeholders; in the
 frame, origin, line/column, query strings and Vite's `-[hash]` in asset names
 are dropped.
 
+Reads that never reached the server (`GET /api/... failed: ...`, or a proxy's
+HTML error page) all share one fingerprint: an outage or a waking laptop used
+to open a report per route, status, and browser wording. Each occurrence keeps
+its own message; failed changes (POST, PUT, ...) stay apart. Marked won't fix,
+that one report keeps counting without reopening.
+
 ### Limits
 
 - Body limit 256 KiB on the feedback routes.
@@ -184,3 +190,37 @@ are dropped.
 - Don't add fields to `AppState` (server.rs is edited in parallel): the
   rate limiter is a static in `src/feedback.rs`.
 - Don't name real hosts, domains or the deployment's users in this repo.
+
+## Triage, 2026-12-28 (29 open reports to none)
+
+Branch `feedback-zero`. Goal: no open report on the deployment, each closed
+because it's fixed or answered.
+
+1. [x] Closed at once: 9 outage reports (won't fix: polls that never reached
+   the server), 2 `VideoDecoder is closed` (fixed in 21e08fa), a plate wider
+   than the H2D's left nozzle reaches (a right refusal), a printer name
+   garbled by the client's CP1252 decoding, trays missing from the MCP tool
+   (fixed since), a support spool suggested for a part (fixed in 563c852).
+2. [x] Fixed on the branch: `nozzle_volume_type` per nozzle (`slice_core`),
+   the H2D's active slot, spool suggestions and `ams_mapping_why`, filament
+   counted twice after retractions (G-code check), unknown machine = 400,
+   `machine_preset`, a compact `POST /api/jobs` answer, `/llms.txt` and
+   `/api.md`, Add user at the top, the mixed-temperature message, one report
+   per outage.
+3. [ ] Push to master (ships by itself), then resolve the 14 left.
+
+Findings:
+
+- Checked with the real slicer (Linux, native): an H2D plate names both nozzle
+  volume types, the check's grams match the slicer's, PETG with PLA fails with
+  the new message, and a one-nozzle X1C slices as before.
+- `load_config` applies libslic3r's defaults first, so `!config.has(...)`
+  never held and `nozzle_volume_type` stayed one entry. The printer then
+  paused with "The right nozzle is not matched with slicing file"
+  (print_error 100630611).
+- A dual-nozzle printer's `tray_now` is the tray's place in its AMS. The AMS
+  is in `device.extruder.info[].snow`.
+- Measured on a real PETG plate: 10803 mm by the check, 8317 mm pushed,
+  8207 mm by libslic3r. The difference was every un-retraction.
+- Not verified on hardware: the active slot during a print, and an H2D
+  accepting the new file without the override.

@@ -26,8 +26,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Compare with the model on any video",
     highlights: [
       "On the X1 Carbon and H2D, every video now has a handle at its right edge: on the printer cards, in the camera window, and on a print's page. Drag it left to see the sliced model over the video, and back to the edge to hide it.",
+      "When FarmSlicer suggests a spool, it now prefers one with enough filament left, and the exact filament you sliced for.",
     ],
-    fixes: "Videos no longer have black bars around them, except in full screen.",
+    fixes:
+      "Videos no longer have black bars around them, except in full screen. The Bambu Lab H2D no longer refuses two-nozzle prints with \"The right nozzle is not matched with slicing file\", and its card highlights the spool it's actually using. Checks of how much filament a print needs no longer read too high. Add user is now at the top of the Users page.",
   },
   {
     id: "2026-12-28",
