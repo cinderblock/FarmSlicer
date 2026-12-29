@@ -226,12 +226,12 @@ can run in the user's browser.
   window has the same switch while it prints.
 - **Compare with the model:** on the Bambu Lab X1 Carbon and H2D, you can
   overlay the sliced 3D model on the video, matched to the camera's position
-  and lens. Drag the handle at the right edge of the video to reveal the model
-  over the camera picture. It appears on live video during a print (on printer
-  cards, in the camera window, and on the print's page), and on recordings and
-  timelapses. "Camera view" moves the 3D preview to the same angle. Individual
-  printers vary slightly, so expect the overlay to be off by 1-2% of the
-  picture's width.
+  and lens. Drag the handle at the right edge of the video to reveal the
+  model, with what's left to print shown faintly above the printed layers. It
+  appears on live video during a print (on printer cards, in the camera window,
+  and on the print's page), and on recordings and timelapses. "Camera view"
+  moves the 3D preview to the same angle. Individual printers vary slightly, so
+  expect the overlay to be off by 1-2% of the picture's width.
 - **Thumbnails:** rendered in software (no GPU), optionally with a group's
   label (e.g. a team number, from the `thumbnail_label` group setting) and
   logo.

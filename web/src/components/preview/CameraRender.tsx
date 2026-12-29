@@ -48,7 +48,7 @@ interface Props {
   view: PrinterCamera;
   bed?: BedShape | null;
   filamentColors?: FilamentColors;
-  /** What's printed: up to this layer (0-based), and segment in it. */
+  /** What's printed: up to this layer (0-based), and segment in it. The rest is drawn faintly. */
   layer: number;
   upTo: number;
   nozzle: [number, number, number] | null;
@@ -161,7 +161,7 @@ function Scene({ parsed, view, bed, filamentColors, layer, upTo, nozzle }: Props
   useLayoutEffect(() => {
     const [x, y, above] = view.position;
     lens.eye.position.set(x - shape.center.x, y - shape.center.y, above + z);
-    const range: ViewRange = { bottom: 0, top: layer, upTo, nozzle, hidden: NONE, travel: false, retractions: false, dim: false };
+    const range: ViewRange = { bottom: 0, top: layer, upTo, nozzle, hidden: NONE, travel: false, retractions: false, dim: false, ghost: "flat" };
     toolpaths.setView(range);
     invalidate();
   }, [lens, toolpaths, view, shape, z, layer, upTo, nozzle, invalidate]);

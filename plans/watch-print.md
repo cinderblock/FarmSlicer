@@ -19,6 +19,10 @@ click, and never show the model twice. Asked for on 2026-12-21.
 - Since 2026-12-29 (asked for): on live video, the divider only shows while
   the printer is printing (`isBusy`: preparing and paused too). Recordings and
   timelapses keep it.
+- Since 2026-12-29 (asked for): the model over the video also shows what's still
+  to print, faintly. Not the preview's ghost: from the camera, its see-through
+  layers added up to a solid block that hid the layer being printed. This one
+  keeps the brightest line instead (`ViewRange.ghost` "flat").
 - From Both, the layers step aside when the divider is let go, not while it's
   dragged, and return when it goes back to the edge.
 - Videos have the shape of the camera's picture (X1C 1.63, H2D 1.56), not
@@ -56,4 +60,7 @@ click, and never show the model twice. Asked for on 2026-12-21.
       real sizes, 1440, 1100x520, and 390 px
 - [x] No divider while nothing prints (2026-12-29): tsc, lint, unit tests;
       cards, camera window, and print page rendered in each printer state
+- [x] What's still to print, over the video (2026-12-29): tsc, lint, unit tests;
+      headless Chromium, X1C and H2D cameras, small and 200 mm tall prints at
+      0, 10, 50, and 90%
 - [ ] After deploying: a real running print, and an iPhone

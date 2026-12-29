@@ -20,7 +20,11 @@
 //
 // What comes after the range (the rest of the top layer, the layers above)
 // can be drawn as faint see-through lines ("ghost"), from the same buffers:
-// what's still to print over what's printed.
+// what's still to print over what's printed. Seen from the side and from
+// afar, hundreds of see-through layers add up to a solid block; the "flat"
+// ghost keeps the brightest line of a pixel instead of adding them, so it
+// stays faint and never covers what's printed (dark backgrounds only). It's
+// grey, and brighter the nearer it is, which gives it a shape.
 
 import * as THREE from "three";
 import { fillColors, type ColorMode, type Gradient } from "./colors";
@@ -60,8 +64,9 @@ export interface ViewRange {
   retractions: boolean;
   /** Darken the layers below the top one. */
   dim: boolean;
-  /** Draw what comes after the range faintly (what's still to print). */
-  ghost?: boolean;
+  /** Draw what comes after the range faintly (what's still to print); "flat":
+   *  equally faint however many layers overlap, on a dark background. */
+  ghost?: boolean | "flat";
 }
 
 const HIDDEN_GLSL = /* glsl */ `
@@ -165,22 +170,26 @@ in vec4 aColor;
 uniform bool uLight;
 ${HIDDEN_GLSL}
 flat out vec4 vColor;
+out float vAway;
 
 void main() {
-  int segment = gl_VertexID - 1;
   bool hidden = featureHidden(uint(aColor.a * 255.0 + 0.5));
   vColor = vec4(mix(aColor.rgb, vec3(uLight ? 0.25 : 0.8), 0.7), hidden ? 0.0 : 1.0);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vAway = length(mv.xyz);
+  gl_Position = projectionMatrix * mv;
 }
 `;
 
 const GHOST_FRAGMENT = /* glsl */ `
 flat in vec4 vColor;
+in float vAway;
 uniform float uGhostAlpha;
+uniform bool uGhostFlat;
 out highp vec4 outColor;
 void main() {
   if (vColor.a < 0.5) discard;
-  outColor = vec4(vColor.rgb, uGhostAlpha);
+  outColor = uGhostFlat ? vec4(vec3(0.85, 0.92, 1.0) * mix(0.38, 0.18, smoothstep(80.0, 300.0, vAway)), 1.0) : vec4(vColor.rgb, uGhostAlpha);
 }
 `;
 
@@ -376,6 +385,9 @@ export class Toolpaths {
     // What's still to come, faintly: from the end of the range to the end of the file.
     if (v.ghost && hi < extrusions.count) {
       const g = this.ghostLine();
+      const flat = v.ghost === "flat";
+      g.material.uniforms.uGhostFlat.value = flat;
+      g.material.blending = flat ? THREE.CustomBlending : THREE.NormalBlending;
       g.geometry.setDrawRange(hi, extrusions.count - hi + 1);
       g.visible = true;
     } else if (this.ghost) this.ghost.visible = false;
@@ -563,8 +575,10 @@ export class Toolpaths {
       glslVersion: THREE.GLSL3,
       vertexShader: GHOST_VERTEX,
       fragmentShader: GHOST_FRAGMENT,
-      uniforms: { uHidden0: this.shared.uHidden0, uHidden1: this.shared.uHidden1, uLight: this.shared.uLight, uGhostAlpha: { value: 0.14 } },
+      uniforms: { uHidden0: this.shared.uHidden0, uHidden1: this.shared.uHidden1, uLight: this.shared.uLight, uGhostAlpha: { value: 0.14 }, uGhostFlat: { value: false } },
       transparent: true,
+      // For the flat ghost's CustomBlending.
+      blendEquation: THREE.MaxEquation,
       depthWrite: false,
     });
     this.ghost = new THREE.Line(this.lineGeometry(), m);

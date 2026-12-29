@@ -695,7 +695,8 @@ moves or removes a module updates its entry here in the same commit.
   percentage over the layers' times. `ViewRange.ghost` (scene.ts) draws
   the rest of the file as a faint see-through line strip on the same
   buffers (option in the preview, `localStorage` `farmslicer.preview.ghost`,
-  default on while following a print). `components/SlicedName.tsx`: a
+  default on while following a print). Its "flat" kind, for the camera's view,
+  is equally faint however many layers overlap. `components/SlicedName.tsx`: a
   model's name that opens its preview, or says "Not sliced" with a Slice
   button (`/slice?from=`). Plan: `plans/sliced-view-everywhere.md`
 - `web/src/pages/Filament.tsx` — `/filament`: the inventory's tabs, each in
