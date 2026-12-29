@@ -207,7 +207,7 @@ because it's fixed or answered.
    `machine_preset`, a compact `POST /api/jobs` answer, `/llms.txt` and
    `/api.md`, Add user at the top, the mixed-temperature message, one report
    per outage.
-3. [ ] Push to master (ships by itself), then resolve the 14 left.
+3. [x] Shipped 2026-12-28 and checked on the deployment; the 14 left resolved.
 
 Findings:
 
