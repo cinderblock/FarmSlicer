@@ -737,14 +737,15 @@ moves or removes a module updates its entry here in the same commit.
   would move under the pointer). `preview/usePrintLayers.ts` is what the
   preview of a print needs, for both; `GcodePreview`'s `folded` puts its
   side panel behind a Legend button. Plan: `plans/watch-print.md`
-- Model against camera (the divider over every video, the preview's "Camera view"):
+- Model against camera (the divider over a print's video, the preview's "Camera view"):
   `web/src/printerCameras.ts` (pure) has where each printer model's camera
   sits and how its lens bends, measured by hand; a model not in it has
   neither. The camera is fixed to the frame and the bed moves down,
   so one pose, relative to the nozzle's height, fits every layer.
-  `components/PlayerCompare.tsx` (the divider, on printer cards, in
-  `CameraModal`, and in `PrintPlayer`; at rest at the right edge, and the
-  G-code is asked for once it's moved; `compare.ts`, pure, is where it goes),
+  `components/PlayerCompare.tsx` (the divider, on printer cards and in
+  `CameraModal` while printing, and in `PrintPlayer`; at rest at the right
+  edge, and the G-code is asked for once it's moved; `compare.ts`, pure, is
+  where it goes),
   `preview/CameraRender.tsx` (flat render to a texture, then a mesh that
   bends it), `preview/past.ts` (pure: which layer a moment of the recording
   or timelapse shows; estimated without `layers`), `preview/planner.ts`

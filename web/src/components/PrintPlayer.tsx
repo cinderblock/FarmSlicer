@@ -188,6 +188,8 @@ export default function PrintPlayer({
     opened ?? (!openedLive && playable[0] ? { video: playable[0], at: startOf(playable[0]), n: 0 } : null);
   const live = camera && !shown;
   const ended = !camera && openedLive && !shown;
+  // Live, but the file is still on its way: nothing to compare yet.
+  const waiting = live && (print.status === "uploading" || print.status === "starting");
   // A new build doesn't reload the page under someone watching.
   useUpdateHold(playing && !live, "a video is playing");
 
@@ -441,11 +443,11 @@ export default function PrintPlayer({
                 onError={() => void failed()}
               />
             )}
-            {lens && !ended && !problem && (
+            {lens && !waiting && !ended && !problem && (
               <PlayerCompare
                 view={lens}
                 what={file}
-                missing={noModel(print, true)}
+                missing={noModel(print)}
                 swipe={swipe}
                 onSwipe={onSwipe}
                 moment={moment}

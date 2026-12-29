@@ -383,6 +383,8 @@ export default function PrinterCard({
   const previewActive = hasCamera && Boolean(status?.online) && showPreview;
   const lens = printerCamera(printer.machine_profile);
   const [swipe, setSwipe] = useState(AT_REST);
+  // Nothing printing, nothing to compare: the next print starts with just the video.
+  if (!busy && swipe !== AT_REST) setSwipe(AT_REST);
   const layers = usePrintLayers(print?.name ? print : null, printer.machine_profile, status, swipe.split < 1);
   const previewKey = `${printer.id}:${status?.online ? 1 : 0}:${retryNonce}`;
   const activePreviewError = previewError?.key === previewKey ? previewError.message : null;
@@ -600,8 +602,8 @@ export default function PrinterCard({
                   aria-label={`Open ${printer.name} live camera`}
                   onClick={() => setCamera(true)}
                 />
-                {lens && inView && !camera && (
-                  <PlayerCompare view={lens} what={layers} missing={noModel(print, busy)} swipe={swipe} onSwipe={setSwipe} />
+                {lens && busy && inView && !camera && (
+                  <PlayerCompare view={lens} what={layers} missing={noModel(print)} swipe={swipe} onSwipe={setSwipe} />
                 )}
                 <span className="printer-camera-expand" aria-hidden="true">
                   <Icon name="expand" size={13} />

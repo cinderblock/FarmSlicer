@@ -16,6 +16,9 @@ click, and never show the model twice. Asked for on 2026-12-21.
   printer cards' previews. Moving it at all loads the model; if there is
   none it goes back to the edge and says why. Printers whose camera hasn't
   been measured still have no divider.
+- Since 2026-12-29 (asked for): on live video, the divider only shows while
+  the printer is printing (`isBusy`: preparing and paused too). Recordings and
+  timelapses keep it.
 - From Both, the layers step aside when the divider is let go, not while it's
   dragged, and return when it goes back to the edge.
 - Videos have the shape of the camera's picture (X1C 1.63, H2D 1.56), not
@@ -51,4 +54,6 @@ click, and never show the model twice. Asked for on 2026-12-21.
 - [x] The divider on every video, and no black bars (2026-12-28): tsc, lint,
       unit tests; headless Chromium with a stand-in API and pictures of the
       real sizes, 1440, 1100x520, and 390 px
+- [x] No divider while nothing prints (2026-12-29): tsc, lint, unit tests;
+      cards, camera window, and print page rendered in each printer state
 - [ ] After deploying: a real running print, and an iPhone

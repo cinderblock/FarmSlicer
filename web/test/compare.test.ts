@@ -30,8 +30,8 @@ test("keys move it, out of rest and back", () => {
 });
 
 test("why there's no model", () => {
-  expect(noModel(undefined, false)).toContain("nothing is printing");
-  expect(noModel(null, true)).toContain("didn't send");
-  expect(noModel({ name: "part" }, true)).toContain("no G-code");
-  expect(noModel({ name: null }, true)).toContain("permission");
+  expect(noModel(undefined)).toContain("didn't send");
+  expect(noModel(null)).toContain("didn't send");
+  expect(noModel({ name: "part" })).toContain("no G-code");
+  expect(noModel({ name: null })).toContain("permission");
 });

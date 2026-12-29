@@ -34,7 +34,7 @@ export function keyed(s: Swipe, key: string, big: boolean): Swipe | null {
 }
 
 /** Why there's no model to compare the picture with. */
-export function noModel(print: { name: string | null } | null | undefined, printing: boolean): string {
-  if (!print) return printing ? "No model: FarmSlicer didn't send this print." : "No model: nothing is printing.";
+export function noModel(print: { name: string | null } | null | undefined): string {
+  if (!print) return "No model: FarmSlicer didn't send this print.";
   return print.name ? "No model: this print has no G-code to show." : "No model: you don't have permission to see this print.";
 }

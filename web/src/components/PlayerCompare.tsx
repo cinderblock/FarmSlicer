@@ -3,7 +3,8 @@
 // on the right. It shows what was printed at the moment on screen, live or
 // long ago.
 //
-// It's over every video of a printer whose camera we know (printerCameras.ts).
+// It's over every video of a print, on printers whose camera we know
+// (printerCameras.ts); live video only has it while the printer prints.
 // The divider waits at the right edge; the model is only asked for once it's
 // moved. Without a model it goes back there and says why.
 

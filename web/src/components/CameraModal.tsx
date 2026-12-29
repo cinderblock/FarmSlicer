@@ -35,7 +35,10 @@ export default function CameraModal({
   // Always opens on the video: the layers' file can be large.
   const [chosen, setChosen] = useState<WatchView>("video");
   const watchable = print?.job_id && print.name ? print : null;
+  const busy = isBusy(status);
   const [swipe, setSwipe] = useState(AT_REST);
+  // Nothing printing, nothing to compare: the next print starts with just the video.
+  if (!busy && swipe !== AT_REST) setSwipe(AT_REST);
   const layers = usePrintLayers(watchable, machineProfile, status, chosen !== "video" || swipe.split < 1);
   const lens = printerCamera(machineProfile);
   const picked: WatchView = layers ? chosen : "video";
@@ -85,7 +88,6 @@ export default function CameraModal({
   }, [onClose, picked]);
 
   const { label, tone } = describeState(status);
-  const busy = isBusy(status);
   const nozzle = status?.nozzles[0];
 
   return (
@@ -157,8 +159,8 @@ export default function CameraModal({
               title={printerName}
               zoomable={!lens || !layers || swipe.split === 1}
             >
-              {lens && (
-                <PlayerCompare view={lens} what={layers} missing={noModel(print, busy)} swipe={swipe} onSwipe={setSwipe} />
+              {lens && busy && (
+                <PlayerCompare view={lens} what={layers} missing={noModel(print)} swipe={swipe} onSwipe={setSwipe} />
               )}
             </CameraView>
           )}

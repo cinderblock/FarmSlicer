@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-29",
+    date: "2026-12-29",
+    title: "No compare handle on idle printers",
+    highlights: [
+      "On printer cards and in the camera window, the handle for comparing live video with the 3D model now only appears during a print. Recordings and timelapses still have it.",
+    ],
+  },
+  {
     id: "2026-12-28d",
     date: "2026-12-28",
     title: "Filament inventory",
