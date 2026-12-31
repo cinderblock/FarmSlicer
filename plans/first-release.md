@@ -54,9 +54,9 @@ Traps on that path:
 3. [x] The workflow, the bundle, the docs, and the notes are written.
 4. [x] The image builds from the bundle alone, in the order its `SOURCE-BUNDLE.txt` gives (49 minutes on buildhost, 2026-12-27). `tests/image-smoke.mjs` passes on the result, and the browser engine built from it slices.
 5. [x] The notes and the new error messages have had their public-facing review.
-6. [ ] The maintainer's yes to push this branch to master. It reaches production like any push. It also rebuilds the browser engine's toolchain once, because `build-deps.sh` is part of that cache's key.
+6. [x] The maintainer's yes to push this branch to master (2026-12-30). It reaches production like any push. It also rebuilds the browser engine's toolchain once, because `build-deps.sh` is part of that cache's key.
 7. [ ] "Build image" passes on that commit, then a rehearsal of "Release" passes.
-8. [ ] The maintainer's yes to the version, the notes, and the assets. Then the tag, a look at the draft, and publishing.
+8. [ ] The maintainer's yes to the version, the notes, and the assets (2026-12-30, but see below for the notes). Then a yes to the tag, a look at the draft, and a yes to publishing.
 9. [ ] Install once more from the published page, exactly as written.
 10. [ ] Update the "no release yet" line in `plans/licensing.md`.
 
@@ -69,11 +69,16 @@ Traps on that path:
 - The first build from the bundle failed in the image's libslic3r stage: `Findlibnoise.cmake:17 (add_library): add_library cannot create imported target "noise::noise" because another target with the same name already exists`. `wasm/build.sh` patched `extern/OrcaSlicer` and left it patched, and the native build can't configure that tree. CI doesn't see it: it builds the engine and the image on separate machines. The script now undoes its patch when it ends, also when it fails or is stopped.
 - The browser engine's archives had no checksums. They do now. Boost, GMP, and MPFR match the published ones, and libnoise matches OrcaSlicer's own pin.
 
+## Answered by the maintainer, 2026-12-30
+
+- Push this branch to master: yes.
+- 0.1.0, the notes, and the source bundle: yes. The notes changed after that, because master had moved on (the filament inventory, and what's known about the H2D), so those two passages need another look before the tag.
+- Release without a fix for [#46](https://github.com/cinderblock/FarmSlicer/issues/46): yes.
+- GitHub's immutable releases: yes, turned on the same day. Published files and tags can't change; a draft still can.
+
 ## Open questions
 
-1. **Version number?** Recommended: 0.1.0. It's what the code has always called itself, and 1.0 would promise a stable API.
-2. **Wait for [#46](https://github.com/cinderblock/FarmSlicer/issues/46) (Prusa MK4/MK4S files not recognised)?** Recommended: no. The notes say it, and a fix makes a good 0.1.1.
-3. **Turn on GitHub's immutable releases** (assets and tags can't change once published)? Recommended: yes, before publishing. It's a repository setting.
+None. The tag and publishing each still need their own yes.
 
 ## Things not to do
 
