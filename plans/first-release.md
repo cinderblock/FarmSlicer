@@ -2,7 +2,7 @@
 
 `plans/first-release.md`
 
-Started 2026-12-27 (US Pacific).
+Started 2026-12-27 (US Pacific). **Done: [0.1.0](https://github.com/cinderblock/FarmSlicer/releases/tag/v0.1.0) was published 2026-12-30 at 9:10 PM PST.**
 
 ## Goal
 
@@ -55,10 +55,10 @@ Traps on that path:
 4. [x] The image builds from the bundle alone, in the order its `SOURCE-BUNDLE.txt` gives (49 minutes on buildhost, 2026-12-27). `tests/image-smoke.mjs` passes on the result, and the browser engine built from it slices.
 5. [x] The notes and the new error messages have had their public-facing review.
 6. [x] The maintainer's yes to push this branch to master (2026-12-30). It reaches production like any push. It also rebuilds the browser engine's toolchain once, because `build-deps.sh` is part of that cache's key.
-7. [ ] "Build image" passes on that commit, then a rehearsal of "Release" passes.
-8. [ ] The maintainer's yes to the version, the notes, and the assets (2026-12-30, but see below for the notes). Then a yes to the tag, a look at the draft, and a yes to publishing.
-9. [ ] Install once more from the published page, exactly as written.
-10. [ ] Update the "no release yet" line in `plans/licensing.md`.
+7. [x] "Build image" passes on that commit, then a rehearsal of "Release" passes (4812dd0, 2026-12-30: [build](https://github.com/cinderblock/FarmSlicer/actions/runs/52901228971), [rehearsal](https://github.com/cinderblock/FarmSlicer/actions/runs/52903119413)). `v0.1.0` goes on that commit: later ones that only change Markdown have no image.
+8. [x] The maintainer's yes to the version, the notes, the assets, the tag, and publishing (each on 2026-12-30). `v0.1.0` is commit 4812dd0, image `sha256:40eda17f6f58c8c58b682218befcef1ab53cdfea5f11bc188e0cf790c94389bb`; publishing made `:stable` point at it.
+9. [x] Checked from the published page, without an account: `:0.1.0` and `:stable` pull and are the tested image, a new install passes `tests/image-smoke.mjs`, and the source bundle downloads with good checksums. Port 9341 stood in for 9337, which was taken on that machine. The HTTPS setup with Caddy hasn't been tried as written.
+10. [x] Update the "no release yet" line in `plans/licensing.md`.
 
 ## Findings
 
@@ -72,13 +72,13 @@ Traps on that path:
 ## Answered by the maintainer, 2026-12-30
 
 - Push this branch to master: yes.
-- 0.1.0, the notes, and the source bundle: yes. The notes changed after that, because master had moved on (the filament inventory, and what's known about the H2D), so those two passages need another look before the tag.
+- 0.1.0, the notes, and the source bundle: yes. The notes changed after that, because master had moved on (the filament inventory, and what's known about the H2D); the yes to the tag covered those two passages.
 - Release without a fix for [#46](https://github.com/cinderblock/FarmSlicer/issues/46): yes.
 - GitHub's immutable releases: yes, turned on the same day. Published files and tags can't change; a draft still can.
 
 ## Open questions
 
-None. The tag and publishing each still need their own yes.
+None.
 
 ## Things not to do
 
