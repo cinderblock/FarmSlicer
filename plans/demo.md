@@ -5,98 +5,150 @@
 ## Goal
 
 A FarmSlicer anyone can try from farmslicer.com's "Try the demo" button,
-without installing anything or owning a printer: slice a model (in the
-browser or on the server), send it to a printer, watch it print, record how
-it came out. Asked by the maintainer on 2026-10-26, with the project site.
+without installing anything or owning a printer. Asked by the maintainer on
+2026-10-26, with the project site; on 2026-12-31 what it should show:
 
-## Environment / context
-
-- The project site is a separate repo, `farmslicer.com` (Cloudflare Pages,
-  configured in the ops repo). Its demo button turns on with
-  `SITE.demoLive` in `app/site.ts`.
-- FarmSlicer accounts are passkey-only, but the join flow already makes
-  **guest accounts**: a join link on a group with `allow_guests` and an open
-  `join_policy` gives each visitor a guest with the group's quotas, no
-  passkey (`src/join_api.rs`). Guests can't manage printers, profiles, API
-  keys or groups (`auth::require_full`).
-- `tests/fake-{moonraker,octoprint,prusalink,sdcp}/` are Node fake printers
-  that accept uploads and "print" in a few seconds; `tests/fake-printer/` is
-  a Docker fake Bambu printer (MQTT + FTPS).
-- The deployment itself (stack, host, proxy or tunnel, DNS) lives in the
-  ops repo; every infrastructure change needs the maintainer's per-change OK.
-
-## Design (proposed; nothing built yet)
-
-1. **Its own instance**, its own data volume, never sharing a database or
-   network with a real farm. **Bridge networking, not host**: with host
-   networking, discovery would find whatever real printers share the
-   host's LAN, and anyone on the internet could then print on them.
-2. **Fake printers as sidecars** in the same stack: a Klipper, an OctoPrint,
-   a PrusaLink, an Elegoo and the fake Bambu printer, added by address at
-   seed time. Prints take seconds; cameras show nothing (or a test image).
-3. **Visitors are guests**: the seed creates a "Demo" group (guests allowed,
-   open), with quotas (slices per day, upload size) and print rules, and
-   the landing page links straight to its join link. No passkey needed; a
-   visitor who wants one can add it.
-4. **Slicing mostly in the browser**: the demo's default compute is the
-   browser (the server slices one job at a time for everyone); the server
-   path stays available within the quotas.
-5. **Reset on a schedule** (nightly): stop, wipe the volume, re-seed. Uploads
-   are anyone's files, so nothing lives long. The page says so.
-6. **Seed script** (in this repo, e.g. `demo/seed.mjs`, built on
-   `tests/lib.mjs`): set up the owner with a software passkey kept only in
-   the stack's secret storage, then the group, quotas, join link, printers,
-   a sample project and a few finished prints so pages aren't empty.
-7. **A "Source code" link in the app first** (blocker): AGPL §13 says an
-   instance people use over a network must offer them its source. Link
-   the exact commit the build came from (`web/src/build.ts`), with the URL
-   configurable so a modified deployment points at its own source. See
-   `plans/licensing.md`.
-8. **Hardening checks** before going public: setup is done before the
-   first request from outside; no notifications to strangers' devices
-   beyond their own; upload limits; the feedback inbox doesn't fill with
-   noise (maybe its own label); the G-code check stays strict.
+- a (fake) print running, that you can open, follow, pause and stop;
+- recent jobs and prints to look at;
+- models that are already sliced, in several versions, to compare;
+- all of it interactive.
 
 ## Decisions already made (don't re-ask)
 
-From the maintainer, 2026-10-26: **open (no sign-in), in the browser,
-simulated printers.** Asked whether it can run entirely in the browser or
-on Cloudflare Workers. Worked out in its own thread later. The options to
-weigh there:
+- 2026-10-26, the maintainer: **open (no sign-in), in the browser, simulated
+  printers.**
 
-- **All in the browser, on Cloudflare Pages:** the web app with a fake
-  `/api` answered in the browser (the service worker, IndexedDB for
-  storage) and simulated printers in JavaScript; slicing already runs in
-  the browser (the WebAssembly engine). Nothing to host, nothing shared
-  between visitors, nothing to abuse. The cost is a second implementation
-  of the API that must keep up with the real one.
-- **The real server on Workers:** Rust on Workers (workers-rs) with D1 for
-  SQLite and Durable Objects per visitor. Server slicing can't fit the
-  Workers limits (CPU time, memory), so slicing stays in the browser;
-  printer drivers become simulations; much of `src/` would need porting.
-- **The real server in a small container** (the design below): least new
-  code, but a public service to run and keep safe.
+## Design (recommended 2026-12-31; waiting for the maintainer's yes)
 
-## Open questions for the user
+**The real web app, built with a demo backend that runs in the visitor's own
+browser, on static hosting.** No server, nothing shared between visitors, no
+uploads, nothing to abuse or reset. The alternatives are at the end.
 
-1. Where does it run: a stack on buildhost behind the existing proxy or a
-   tunnel, or a small separate VPS? (Recommendation: a separate small VPS,
-   so a public, anonymous service shares nothing with the farm's LAN.)
-2. Which fake printers to show? (Recommendation: one of each protocol.)
-3. Reset nightly, or more often?
+1. **`web/demo/`**: a second Vite mode (`vite build --mode demo` →
+   `dist/demo`). `main.tsx` starts the demo backend before the app when the
+   mode is `demo`; the normal build has none of it.
+2. **The backend is Mock Service Worker** (`msw`, MIT). It answers `fetch`,
+   `<img>` and worker requests, `EventSource` (`sse()`) and `WebSocket`
+   (`ws`), so no page of the app has to know. Its worker takes the place of
+   `public/sw.js` (one worker per scope), so the demo has no push
+   notifications.
+3. **Recorded data, not hand-written data**: `web/demo/record.mjs`, built on
+   `tests/lib.mjs`, starts the published image with its own empty volume,
+   makes the farm (printers, people, a project, jobs, prints with outcomes),
+   really slices the models, and saves the API's answers and the G-code. A
+   change to the API means running it again, not editing JSON. Dates are
+   saved as offsets, so "2 hours ago" stays true.
+4. **State on top**: a small store in IndexedDB holds what the visitor
+   changes (queue, sent prints, outcomes, printer settings), over the
+   recording. A "Reset" puts it back.
+5. **The fake printers are clocks**: a print's layer, percentage,
+   temperatures and place in the file are worked out from when it started,
+   any pauses, and the G-code's own layer times. So a reload, a second tab
+   or a stopped worker can't lose it. One long print is always partway;
+   when it ends it starts again. What a visitor sends runs fast (about a
+   minute), so they reach "How did it come out?".
+   - One is a Klipper printer: those report the byte they are at, so the
+     layer view follows the nozzle to the move. The others: a Bambu Lab with
+     an AMS (trays, mapping), one idle, and one offline.
+6. **Models**: 3DBenchy (CC0 since February 2025), and parts of our own made
+   with `web/src/model/primitives.ts`. Nothing else without a licence that
+   allows it.
+7. **Versions to compare**: each model as 0.20 mm Standard, 0.20 mm Strength
+   and 0.12 mm Fine. The first two overlay well (same layers); a different
+   layer height reads better side by side (`slice-history-and-diff.md`).
+8. **A strip across the top**: "Demo: simulated printers. Everything stays
+   in this browser." with Reset, and Run your own.
+9. **Whatever isn't covered says so**: an unknown `/api/*` request gets a
+   501 and a console error, never the app's `index.html`. Pages the demo
+   leaves out (accounts, roles, integrations) are out of its menu: the
+   demo's person doesn't have those permissions.
 
-## Progress log
+### Slicing in the demo
 
-- [x] Plan written (2026-10-26)
-- [ ] Questions answered
-- [x] "Source code" link in the app (AGPL §13): sidebar + sign-in pages, `FARMSLICER_SOURCE_URL`
-- [ ] Seed script + demo compose file (in this repo, generic)
-- [ ] Ops stack (staged for approval)
-- [ ] DNS for demo.farmslicer.com (staged for approval)
-- [ ] Turn on `SITE.demoLive` on the site
+The browser engine already slices without the server, but three steps around
+it are the server's: merging the profiles (`src/profiles.rs`), reading the
+sliced package (`src/package/`), and the G-code check (`src/gcode/`). A job
+without them can't be sent to a printer.
+
+Don't write them again in JavaScript, and don't fake the check's verdict.
+They are nearly free of the server already (they open files by path, and
+`gcode::site_limits` reads the database), so move them to a crate of their
+own that the server uses and that also compiles to WebAssembly for the demo.
+
+### Hosting
+
+- A Worker of its own with only static assets (`farmslicer-demo`), at
+  demo.farmslicer.com, like the project site (a separate repo,
+  `farmslicer.com`). Its own hostname because the app owns its paths
+  (`/api`, `/wasm`, `/jobs`), and the service worker its scope.
+- `_headers` sends COOP `same-origin` and COEP `require-corp`, as the server
+  does: the multithreaded engine needs them.
+- Deployed by this repo's CI, from the `wasm-engine` artifact it already
+  builds. Workers Builds would have to build the engine from scratch.
+- Needs, each with the maintainer's OK: the Worker and the hostname in the
+  ops repo, and one scoped deploy token as a secret of this repo.
+
+## Steps
+
+1. [ ] The maintainer's yes to the design, and the questions below
+2. [ ] `record.mjs`, and a recording
+3. [ ] Demo mode: the backend, the clock printers, the strip, Reset
+4. [ ] The Slice page opens on a sliced model with its versions in the
+   history
+5. [ ] Playwright, against the built demo: each page opens with no 501 and
+   no console error; follow, pause and stop the print; send a plate; compare
+6. [ ] Hosting (staged for approval), then the first deploy. Not linked yet
+7. [ ] The shared crate, and slicing in the demo
+8. [ ] Review of the texts, then `SITE.demoLive` on farmslicer.com
+   (`app/site.ts`)
+
+Done before: "Source code" is linked on every page (AGPL section 13).
+
+## Open questions for the maintainer
+
+1. **Go with this design?** Recommended: yes.
+2. **"Compare with..." on a job's page?** Today slices can only be compared
+   on the Slice page, among those this browser remembers; `/jobs` can't.
+   Visitors will look in Jobs first. It would be a feature of the real app
+   too (`SliceCompare` only needs two job ids). Recommended: yes, before
+   step 4.
+3. **Link it from the site before slicing works (after step 6), or after
+   (step 8)?** Recommended: after. Slicing in the browser is the first thing
+   the site promises.
+
+## Findings
+
+Checked 2026-12-31 on 23a211c, by reading; nothing has been built or tried:
+
+- The server has 191 routes. The pages the demo needs (printers, jobs,
+  prints, queue, projects, slice) use a fraction of them.
+- There's no API client to swap: pages call `fetch` directly, G-code is read
+  in a worker, thumbnails are `<img>`, status is an `EventSource` and cameras
+  a `WebSocket`. Hence a service worker, not a fake client.
+- The engine fits static hosting: 10.0 MB (`st`) and 10.7 MB (`mt`), and
+  Workers takes files up to 25 MiB. The G-code has to stay under that too:
+  store it gzipped.
+- msw 3.0.13's service worker passes a web worker's request to a page only
+  while one is visible (`resolveMainClient`), else to the network. So keep
+  recorded G-code as real files that also answer there.
+- msw has to be in the third-party notices, or the build fails
+  (`vite.config.ts`, `third-party-notices`).
+- `tests/fake-*` need the real server: good for `record.mjs`, no use in the
+  browser.
+
+## The alternatives
+
+- **The real server in a container**, visitors as guests, `tests/fake-*`
+  beside it: the least new code, and every feature works. But a public,
+  anonymous service to run, one slice at a time for everyone, strangers'
+  uploads to hold and wipe, visitors stopping each other's prints, and not
+  "in the browser".
+- **The real server on Workers** (D1, Durable Objects): most of `src/` would
+  need porting, and server slicing can't fit the limits.
 
 ## Things not to do
 
-- Don't run the demo with host networking or on a network with real
-  printers.
-- Don't put the demo's owner credential in this repo.
+- Don't connect the demo to a real printer, or run any of it on a network
+  that has one.
+- Don't record from a real farm: names, addresses and models would go public.
+- Don't let the demo's code into the normal build.
