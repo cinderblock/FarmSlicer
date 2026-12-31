@@ -1,11 +1,13 @@
 // One job: what was sliced and how, what the slicer warned about, the
 // G-code preview of each plate, its G-code check, and "Print…".
 // `?plate=N&layer=K` (1-based) open a plate at a layer; both follow the view.
+// `?compare=<job>` puts another job's slice next to it.
 
 import { ShareButton } from "../components/Share";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { formatDuration, localDateTime, useJson } from "../api";
+import { formatDuration, localDateTime, shortDateTime, useJson } from "../api";
+import ComparePicker from "../components/ComparePicker";
 import SendDialog from "../components/SendDialog";
 import GcodeCheckDetails, { GcodeChip } from "../components/GcodeCheck";
 import GcodePreview from "../components/preview/GcodePreview";
@@ -16,16 +18,15 @@ import { formatCost, packageVerdict, type NozzlePlan, type Plate, type Prices, t
 import { parseWarnings, sortWarnings } from "../slicerWarnings";
 import { positiveParam, printPath } from "../links";
 import { bedFromConfig, packagePlates, jobColors, parseObject } from "../jobConfig";
+import { compareNames, type ComparableJob } from "../jobCompare";
+import SliceCompare from "../components/preview/SliceCompare";
 import SliceView from "../components/preview/SliceView";
 import { Tip } from "../components/Tip";
 import { useServerLiveSlice } from "../components/preview/useLiveSlice";
 
-interface Job {
-  id: string;
-  model_name: string;
+interface Job extends ComparableJob {
   /** The printer it was sliced for. */
   printer_id?: string | null;
-  status: string;
   progress: number;
   progress_message: string | null;
   printer_name: string | null;
@@ -35,12 +36,9 @@ interface Job {
   error: string | null;
   warnings: string | null;
   source: "server" | "browser" | "upload";
-  created_at: string;
   username: string | null;
   group_name: string | null;
-  package_json: string | null;
   config_json: string | null;
-  overrides_json: string | null;
   estimated_cost: number | null;
   /** Source models kept (on the server or in a browser): can be sliced again. */
   model_count: number;
@@ -69,6 +67,7 @@ export default function JobPage() {
   const navigate = useNavigate();
   const [rev, setRev] = useState(0);
   const [sending, setSending] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [params, setParams] = useSearchParams();
   const plateChoice = positiveParam(params.get("plate"));
   // Read once per plate: the preview opens there, then reports where it is.
@@ -109,6 +108,20 @@ export default function JobPage() {
   const currency = useJson<Prices>("/api/prices").data?.currency ?? "$";
   // Prints of this job under way: watch them on their own page.
   const printing = (useJson<PrintRecord[]>("/api/prints?active=1").data ?? []).filter((p) => p.job_id === id && p.name);
+
+  // The job compared with, next to this one's plate.
+  const compareId = params.get("compare");
+  const partner = useJson<Job>(compareId ? `/api/jobs/${encodeURIComponent(compareId)}` : null);
+  const compareWith = (other: string | null) =>
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        if (other) next.set("compare", other);
+        else next.delete("compare");
+        return next;
+      },
+      { replace: !other },
+    );
 
   // Follow a job that is still slicing.
   const active = job?.status === "queued" || job?.status === "slicing";
@@ -175,6 +188,11 @@ export default function JobPage() {
             </button>
           )}
           {done && job.package_json && <QueueButton jobId={job.id} plates={plates.map((p) => p.index)} />}
+          {done && (
+            <button className="btn-sm" onClick={() => setPicking(true)}>
+              Compare with…
+            </button>
+          )}
           {canReslice && (
             <Tip text="Opens this job's models and settings on the Slice page. Slicing there makes a new job.">
               <button className="btn-sm" onClick={reslice}>
@@ -337,7 +355,27 @@ export default function JobPage() {
       )}
       {/* Slicing, then done: one place, so the finished preview takes over
           from the live view without a jump (SliceView). */}
-      {(showLive || done) && (
+      {compareId && partner.error && (
+        <p className="login-error">
+          {partner.status === 404 ? "The job to compare with doesn't exist, or you can't see it." : partner.error}{" "}
+          <button className="btn-sm" onClick={() => compareWith(null)}>
+            Stop comparing
+          </button>
+        </p>
+      )}
+      {done && compareId && partner.data && (
+        <div className="job-preview">
+          <JobCompare
+            key={`${id}:${compareId}:${plate?.index ?? 1}`}
+            job={job}
+            other={partner.data}
+            plate={plate?.index ?? 1}
+            onSwap={() => navigate(`/jobs/${encodeURIComponent(compareId)}?${new URLSearchParams({ plate: String(plate?.index ?? 1), compare: id })}`)}
+            onClose={() => compareWith(null)}
+          />
+        </div>
+      )}
+      {(showLive || done) && !(done && compareId && partner.data) && (
         <div className="job-preview">
           <SliceView
             key={id}
@@ -396,6 +434,17 @@ export default function JobPage() {
         </details>
       )}
 
+      {picking && (
+        <ComparePicker
+          job={job}
+          plate={plate?.index ?? 1}
+          onClose={() => setPicking(false)}
+          onPick={(other) => {
+            setPicking(false);
+            compareWith(other);
+          }}
+        />
+      )}
       {sending && (
         <SendDialog
           jobId={job.id}
@@ -409,5 +458,14 @@ export default function JobPage() {
         />
       )}
     </div>
+  );
+}
+
+/** This job's plate next to another job's. */
+function JobCompare({ job, other, plate, onSwap, onClose }: { job: Job; other: Job; plate: number; onSwap: () => void; onClose: () => void }) {
+  const [a, b] = compareNames(job, other, (j) => shortDateTime(j.created_at));
+  const bed = useMemo(() => bedFromConfig(parseObject(job.config_json)), [job.config_json]);
+  return (
+    <SliceCompare a={{ jobId: job.id, label: a }} b={{ jobId: other.id, label: b }} plate={plate} bed={bed} onSwap={onSwap} onClose={onClose} />
   );
 }

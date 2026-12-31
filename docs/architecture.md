@@ -679,7 +679,10 @@ moves or removes a module updates its entry here in the same commit.
 
 - `web/src/pages/Job.tsx` — `/jobs/:id`: facts, slicer warnings (support
   ones in red), progress, the preview per plate (`?plate=&layer=`, 1-based,
-  kept in the URL), G-code check, Print…, a link to its prints under way.
+  kept in the URL), G-code check, Print…, a link to its prints under way,
+  and "Compare with…" (`?compare=<job>`: `components/ComparePicker.tsx` lists
+  the jobs, `web/src/jobCompare.ts` says what they differ by, unit-tested;
+  `preview/SliceCompare.tsx` shows the two).
   `web/src/links.ts` (`previewPath`, `printPath`) is how every page links
   to a sliced plate; `web/src/jobConfig.ts` reads a job's bed, plates and
   colours for the preview

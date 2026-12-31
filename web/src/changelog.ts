@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: "2026-12-31",
+    date: "2026-12-31",
+    title: "Compare any two jobs",
+    highlights: [
+      "A job's page has a new button, Compare with…, that puts another job's slice next to it: what settings differ, the time and filament each takes, and the layers overlaid or side by side. Other slices of the same model come first in the list.",
+    ],
+  },
+  {
     id: "2026-12-29",
     date: "2026-12-29",
     title: "See what's left to print over the video",

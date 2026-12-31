@@ -125,7 +125,8 @@ can run in the user's browser.
   differ, time, filament and layers (time per feature too), and the
   toolpaths matched by height, either overlaid (grey where both slices
   have the same path, amber and blue where only one has it) or side by side
-  with one camera.
+  with one camera. **Compare with…** on a job's page does the same with any
+  other sliced job you can see, other slices of the same model first.
 - **Compute:** each slice runs either on the server or in the browser
   (WebAssembly, Web Worker, multithreaded when the page is cross-origin
   isolated). A browser slice uploads its models with the job (or keeps

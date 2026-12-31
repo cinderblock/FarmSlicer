@@ -7074,6 +7074,48 @@ a.btn-sm {
   }
 }
 
+/* Picking the job to compare with (components/ComparePicker.tsx) */
+.compare-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.compare-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.compare-pick:hover,
+.compare-pick:focus-visible {
+  background: var(--bg-card);
+}
+
+.compare-what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.compare-stats {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .job-technical {
   margin-top: 1rem;
 }
