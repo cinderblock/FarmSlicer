@@ -113,7 +113,8 @@ function rustCrates() {
       stack.push(dep.pkg);
     }
   }
-  seen.delete(meta.resolve.root);
+  // Ours: the server and crates/.
+  for (const id of meta.workspace_members) seen.delete(id);
   return [...seen]
     .map((id) => pkgs.get(id))
     .map((p) => {

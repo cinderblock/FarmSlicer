@@ -66,7 +66,7 @@ pub fn candidate(state: &AppState, project: &Project, item: &ItemView) -> Result
     if recipe.config_json.as_deref().is_none_or(|c| c.trim().is_empty() || c.trim() == "{}") {
         return Err(format!("{name}: its job has no settings to slice with"));
     }
-    let rotation = crate::server::job_plates(&recipe)
+    let rotation = crate::job::job_plates(&recipe)
         .parts_by_plate()
         .find(|(_, o)| o.model == idx)
         .and_then(|(_, o)| o.placement.as_ref().map(|p| p.rotation))
@@ -158,7 +158,7 @@ pub fn plate_batch(state: &Arc<AppState>, user: &User, batch: &[Candidate], spac
 
     // The job, made the way POST /api/jobs makes a server job.
     let names: Vec<&str> = batch.iter().map(|c| c.item.item.name.as_str()).collect();
-    let mut job_inputs: crate::server::JobInputs = first
+    let mut job_inputs: crate::job::JobInputs = first
         .recipe
         .inputs_json
         .as_deref()

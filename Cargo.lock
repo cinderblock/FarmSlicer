@@ -996,6 +996,7 @@ dependencies = [
  "chrono",
  "cxx",
  "cxx-build",
+ "farmslicer-core",
  "flate2",
  "futures-util",
  "h264-reader 0.10.0",
@@ -1027,6 +1028,30 @@ dependencies = [
  "webauthn-rs",
  "webpki-roots",
  "zip",
+]
+
+[[package]]
+name = "farmslicer-core"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "hex",
+ "md-5 0.11.0",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "uuid",
+ "zip",
+]
+
+[[package]]
+name = "farmslicer-demo"
+version = "0.1.0"
+dependencies = [
+ "farmslicer-core",
+ "serde",
+ "serde_json",
+ "uuid",
 ]
 
 [[package]]

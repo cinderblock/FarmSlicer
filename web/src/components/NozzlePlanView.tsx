@@ -5,7 +5,7 @@ const shortName = (name: string) => name.replace(/\s*@.*$/, "");
 
 /**
  * Which nozzle each filament prints from on a dual-nozzle printer, and why
- * (src/nozzles.rs): the Slice page before slicing, a job's page after.
+ * (crates/core/src/nozzles.rs): the Slice page before slicing, a job's page after.
  */
 export default function NozzlePlanView({
   plan,

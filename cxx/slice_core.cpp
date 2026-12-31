@@ -358,7 +358,7 @@ bool fit_wipe_tower(const Slic3r::Print& print, Slic3r::DynamicPrintConfig& conf
 // filament, the nozzles that can't print it (`limit_filament_maps`).
 //
 // With a Manual filament map (FarmSlicer chose each filament's nozzle, see
-// src/nozzles.rs) libslic3r takes the map as given, so move a filament its
+// crates/core/src/nozzles.rs) libslic3r takes the map as given, so move a filament its
 // nozzle can't reach to the other one when that one can. Returns whether
 // the map changed (then slice again: only the wipe tower and the G-code
 // depend on it).

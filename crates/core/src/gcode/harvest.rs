@@ -448,7 +448,7 @@ mod tests {
     use super::*;
 
     fn repo() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
     }
 
     fn regen() -> bool {
@@ -468,14 +468,14 @@ mod tests {
             .and_then(|v| v.lines().find(|l| l.contains("SoftFever_VERSION")).map(|l| l.split('"').nth(1).unwrap_or("").to_string()))
             .unwrap_or_default();
         let fresh = to_json(&harvest(&dir, &format!("OrcaSlicer {version} profiles/BBL")));
-        let path = repo().join("src/gcode/data/orca.json");
+        let path = repo().join("crates/core/src/gcode/data/orca.json");
         if regen() {
             std::fs::write(&path, &fresh).unwrap();
         }
         let committed = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
         assert!(
             committed == fresh,
-            "src/gcode/data/orca.json is stale: run FARMSLICER_REGEN_GCODE_DATA=1 cargo test gcode::harvest"
+            "crates/core/src/gcode/data/orca.json is stale: run FARMSLICER_REGEN_GCODE_DATA=1 cargo test gcode::harvest"
         );
     }
 
@@ -492,14 +492,14 @@ mod tests {
             .and_then(|v| v.lines().find(|l| l.contains("SoftFever_VERSION")).map(|l| l.split('"').nth(1).unwrap_or("").to_string()))
             .unwrap_or_default();
         let fresh = to_json(&harvest_others(&dir, &format!("OrcaSlicer {version} profiles (every vendor but BBL)")));
-        let path = repo().join("src/gcode/data/printers.json");
+        let path = repo().join("crates/core/src/gcode/data/printers.json");
         if regen() {
             std::fs::write(&path, &fresh).unwrap();
         }
         let committed = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
         assert!(
             committed == fresh,
-            "src/gcode/data/printers.json is stale: run FARMSLICER_REGEN_GCODE_DATA=1 cargo test gcode::harvest"
+            "crates/core/src/gcode/data/printers.json is stale: run FARMSLICER_REGEN_GCODE_DATA=1 cargo test gcode::harvest"
         );
     }
 
@@ -513,7 +513,7 @@ mod tests {
             d.merge(&harvest(&Path::new(dir).join("BBL"), &format!("BambuStudio {release} profiles/BBL")));
         }
         if regen() {
-            std::fs::write(repo().join("src/gcode/data/bambustudio.json"), to_json(&d)).unwrap();
+            std::fs::write(repo().join("crates/core/src/gcode/data/bambustudio.json"), to_json(&d)).unwrap();
         }
     }
 

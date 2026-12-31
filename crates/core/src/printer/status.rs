@@ -5,7 +5,7 @@
 //! protocol has no notion of stay empty (AMS trays, HMS codes and
 //! `print_error` are Bambu's).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// The normalized printer states.
 pub mod state {
@@ -27,13 +27,13 @@ pub mod state {
     }
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Temperature {
     pub current: f64,
     pub target: f64,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Tray {
     /// The slot number print commands use: `unit * 4 + index` for AMS trays,
     /// 254/255 for external spools.
@@ -83,7 +83,7 @@ pub struct Tray {
 }
 
 /// A spool in the filament inventory.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SpoolRef {
     /// The number on its label.
     pub id: i64,
@@ -91,7 +91,7 @@ pub struct SpoolRef {
     pub stock_id: String,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct AmsUnit {
     pub id: i64,
     pub humidity: Option<i64>,
@@ -102,7 +102,7 @@ pub struct AmsUnit {
     pub trays: Vec<Tray>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct HmsCode {
     pub attr: i64,
     pub code: i64,
@@ -110,7 +110,8 @@ pub struct HmsCode {
     pub message: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(default)]
 pub struct PrinterStatus {
     pub printer_id: String,
     pub online: bool,

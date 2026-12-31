@@ -62,7 +62,7 @@ export interface Printer {
   nozzle_reported?: boolean;
   /** The signed-in viewer may change its plate, nozzle (unless reported), and tray specialty marks. */
   can_set_equipment?: boolean;
-  /** Dual-nozzle printers: where supports and parts go (src/nozzles.rs); "" = the default. */
+  /** Dual-nozzle printers: where supports and parts go (crates/core/src/nozzles.rs); "" = the default. */
   nozzle_priority: string;
   /** How it takes the queue (src/dispatch.rs). */
   dispatch?: DispatchState;
@@ -87,7 +87,7 @@ export const NOZZLE_PRIORITIES: [string, string][] = [
   ["slicer", "Let the slicer choose (least purging; ignores the AMS)"],
 ];
 
-/** Which nozzle each filament prints from on a dual-nozzle printer (src/nozzles.rs `Plan`). */
+/** Which nozzle each filament prints from on a dual-nozzle printer (crates/core/src/nozzles.rs `Plan`). */
 export interface NozzlePlan {
   priority: string;
   /** How many printers' AMS were consulted. */
@@ -303,7 +303,7 @@ export interface FilamentUse {
   nozzle?: number | null;
 }
 
-/** One thing the G-code check found (src/gcode/check.rs). */
+/** One thing the G-code check found (crates/core/src/gcode/check.rs). */
 export interface GcodeFinding {
   /** block: can't be sent; review: an admin must approve; info: worth knowing. */
   severity: "block" | "review" | "info";
@@ -347,7 +347,7 @@ export interface Plate {
   check?: GcodeCheck | null;
 }
 
-/** What the G-code check tolerates (site setting; src/gcode/check.rs `Limits`). */
+/** What the G-code check tolerates (site setting; crates/core/src/gcode/check.rs `Limits`). */
 export interface GcodeLimits {
   max_dwell_sec: number;
   max_heated_idle_sec: number;

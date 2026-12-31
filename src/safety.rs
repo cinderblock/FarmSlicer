@@ -1,5 +1,5 @@
 //! Keeping unchecked G-code off printers: runs the G-code check
-//! (src/gcode/) on every job's package, stores each plate's result in the
+//! (crates/core/src/gcode/) on every job's package, stores each plate's result in the
 //! job's `package_json`, and settles the print time and filament quotas and
 //! costs go by. Sending (src/prints_api.rs) refuses or holds plates by
 //! what the check found. See plans/gcode-safety.md.
@@ -9,18 +9,22 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::package::Package;
-use crate::db::Job;
+use crate::db::{Db, Job};
 use crate::gcode::{self, Severity};
-use crate::printing;
 use crate::server::AppState;
+
+/// The site's limits (setting `gcode_limits`), defaults for what's unset.
+pub fn site_limits(db: &Db) -> gcode::Limits {
+    db.get_setting("gcode_limits").and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default()
+}
 
 /// Check every plate of the job's package and store the results. Blocking:
 /// it reads all of the G-code.
 pub fn check_job(state: &AppState, job_id: &str) -> Result<Package, String> {
     let job = state.db.get_job(job_id).ok_or("the job is gone")?;
-    let mut pkg = printing::package_of(&job).ok_or("the job has no package")?;
+    let mut pkg = crate::job::package_of(&job).ok_or("the job has no package")?;
     let path = job.package_path.clone().ok_or("the job has no package")?;
-    let limits = gcode::site_limits(&state.db);
+    let limits = site_limits(&state.db);
     let checks = gcode::check_package(Path::new(&path), &pkg, &limits)?;
     for plate in pkg.plates.iter_mut() {
         plate.check = checks.get(&plate.index).cloned();
@@ -56,9 +60,9 @@ pub fn check_job(state: &AppState, job_id: &str) -> Result<Package, String> {
             eprintln!(
                 "job {job_id}: FarmSlicer's own slice fails the G-code check{} ({})",
                 if overridden {
-                    "; check its overrides, else src/gcode/data needs updating"
+                    "; check its overrides, else crates/core/src/gcode/data needs updating"
                 } else {
-                    "; src/gcode/data needs updating"
+                    "; crates/core/src/gcode/data needs updating"
                 },
                 shown.join("; ")
             );
@@ -71,8 +75,8 @@ pub fn check_job(state: &AppState, job_id: &str) -> Result<Package, String> {
 /// The job's package with a current check on every plate: plates checked
 /// with another checker, data or limits are checked again first.
 pub async fn checked_package(state: &Arc<AppState>, job: &Job) -> Result<Package, String> {
-    let pkg = printing::package_of(job).ok_or("the job has no package")?;
-    let fingerprint = gcode::fingerprint(&gcode::site_limits(&state.db));
+    let pkg = crate::job::package_of(job).ok_or("the job has no package")?;
+    let fingerprint = gcode::fingerprint(&site_limits(&state.db));
     if pkg.plates.iter().all(|p| gcode::is_current(p, &fingerprint)) {
         return Ok(pkg);
     }
@@ -90,7 +94,7 @@ pub fn settle_gcode_stats(state: &AppState, job_id: &str, gcode_path: &str) {
     let Ok(file) = std::fs::File::open(gcode_path) else { return };
     let reader = std::io::BufReader::with_capacity(1 << 16, file);
     let declared = gcode::check::Declared { filament_diameter: 1.75, ..Default::default() };
-    let Ok(c) = gcode::check::check(reader, gcode::data::data(), &declared, &gcode::site_limits(&state.db)) else { return };
+    let Ok(c) = gcode::check::check(reader, gcode::data::data(), &declared, &site_limits(&state.db)) else { return };
     let Some(job) = state.db.get_job(job_id) else { return };
     let time = job.print_time_sec.unwrap_or(0.0);
     let grams = job.filament_used_g.unwrap_or(0.0);
@@ -124,11 +128,11 @@ pub fn spawn_recheck(state: Arc<AppState>) {
 
 fn recheck_while_asked(state: &Arc<AppState>) {
     while AGAIN.swap(false, Ordering::SeqCst) {
-        let fingerprint = gcode::fingerprint(&gcode::site_limits(&state.db));
+        let fingerprint = gcode::fingerprint(&site_limits(&state.db));
         let mut done = 0;
         for id in state.db.jobs_with_packages() {
             let Some(job) = state.db.get_job(&id) else { continue };
-            let Some(pkg) = printing::package_of(&job) else { continue };
+            let Some(pkg) = crate::job::package_of(&job) else { continue };
             if pkg.plates.iter().all(|p| gcode::is_current(p, &fingerprint)) {
                 continue;
             }

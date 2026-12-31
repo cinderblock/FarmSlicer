@@ -35,7 +35,7 @@ export interface SliceReport {
 }
 
 /**
- * Where the model goes on the bed (src/placement.rs): `rotation` is a
+ * Where the model goes on the bed (crates/core/src/placement.rs): `rotation` is a
  * row-major 3x3 matrix applied to the model as loaded, `offset` the XY of the
  * rotated model's bounding-box centre relative to the bed centre (mm). The
  * model always rests on the bed.
@@ -46,7 +46,7 @@ export interface Placement {
 }
 
 /**
- * Every part on one plate (src/placement.rs `PlateLayout`): `model` indexes
+ * Every part on one plate (crates/core/src/placement.rs `PlateLayout`): `model` indexes
  * the job's models in order; a model can be placed several times (copies),
  * on any plate. A job's only part may go without a placement (centred as
  * loaded).

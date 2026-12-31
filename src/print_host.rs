@@ -171,7 +171,7 @@ async fn upload(
     };
     let mut queued = Vec::new();
     if print {
-        let Some(pkg) = crate::printing::package_of(&job) else {
+        let Some(pkg) = crate::job::package_of(&job) else {
             return text_err(StatusCode::INTERNAL_SERVER_ERROR, "the upload has nothing printable");
         };
         let available: Vec<u32> = pkg.plates.iter().map(|p| p.index).collect();

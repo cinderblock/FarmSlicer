@@ -318,7 +318,7 @@ fn print_usage(state: &AppState, prices: &crate::cost::Prices, print: &PrintReco
         .job_id
         .as_deref()
         .and_then(|j| state.db.get_job(j))
-        .and_then(|job| crate::printing::package_of(&job))
+        .and_then(|job| crate::job::package_of(&job))
         .and_then(|pkg| pkg.plate(print.plate as u32).cloned());
     if let Some(plate) = plate {
         for f in &plate.filaments {

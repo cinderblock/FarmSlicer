@@ -2,7 +2,7 @@
 // shared by every copy) and each copy's placement, and whether it fits.
 //
 // The scene is in slicer coordinates (Z up, X right, Y back) with its origin
-// at the bed centre. The placement the slicer gets (src/placement.rs) is the
+// at the bed centre. The placement the slicer gets (crates/core/src/placement.rs) is the
 // part's rotation times its scale (negative = mirrored), applied to the
 // model as loaded, plus the XY of its bounding-box centre; the part always
 // rests on the plate. As in libslic3r, only model parts count for the

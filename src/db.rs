@@ -25,6 +25,7 @@ mod layers;
 pub use sessions::SessionInfo;
 mod specialty;
 pub use specialty::TraySpecialty;
+pub use farmslicer_core::{job::Job, printer::Printer};
 mod inventory;
 pub use inventory::{By, Filament, Holding, LogEntry, NewSpool, Order, Spool, Stock, USAGE_DAYS};
 pub use access::{AccessRule, Certification, PrintHold, Principal};
@@ -41,27 +42,6 @@ pub struct Db {
     conn: Mutex<Connection>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Default)]
-pub struct Printer {
-    pub id: String,
-    pub name: String,
-    pub machine_profile: String,
-    pub nozzle_diameter: String,
-    pub protocol: String,
-    pub address: String,
-    pub serial_number: String,
-    pub access_code: String,
-    pub status: String,
-    pub current_job: Option<String>,
-    /// Where the printer stands ("Bay 1"); the Printers page groups by it.
-    pub area: String,
-    /// The build plate installed (`curr_bed_type` names); "" = unknown.
-    pub plate_type: String,
-    /// Dual-nozzle printers: which nozzle supports and parts prefer
-    /// (`nozzles::PRIORITY_VALUES`); "" = the default.
-    pub nozzle_priority: String,
-}
-
 /// A problem someone reported with a printer.
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct PrinterReport {
@@ -74,67 +54,6 @@ pub struct PrinterReport {
     pub created_at: String,
     pub resolved_at: Option<String>,
     pub resolved_by: Option<String>,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct Job {
-    pub id: String,
-    pub model_name: String,
-    pub model_path: String,
-    pub status: String,
-    pub progress: i32,
-    pub printer_id: Option<String>,
-    pub printer_name: Option<String>,
-    pub routing: String,
-    pub gcode_path: Option<String>,
-    pub print_time_sec: Option<f64>,
-    pub filament_used_g: Option<f64>,
-    pub error: Option<String>,
-    pub config_json: Option<String>,
-    pub overrides_json: Option<String>,
-    /// Current slicing step, e.g. "Generating perimeters".
-    pub progress_message: Option<String>,
-    /// JSON array of non-fatal slicer messages.
-    pub warnings: Option<String>,
-    /// Where the slicing ran: "server" (libslic3r in this process) or
-    /// "browser" (the WebAssembly engine in the user's browser, G-code
-    /// uploaded afterwards).
-    pub source: String,
-    pub created_at: String,
-    pub updated_at: String,
-    /// Who created the job (None for jobs from before accounts existed).
-    pub user_id: Option<String>,
-    pub username: Option<String>,
-    /// The group the job is charged to and shared with (None = personal).
-    pub group_id: Option<String>,
-    pub group_name: Option<String>,
-    /// Bytes kept on the server for this job: model (if stored) + G-code.
-    pub stored_bytes: i64,
-    /// The printable package (`.gcode.3mf`) on the server, when there is one.
-    #[serde(skip)]
-    pub package_path: Option<String>,
-    /// What the package holds (src/package/ `Package`, JSON); its
-    /// presence means the job can be sent to a printer.
-    pub package_json: Option<String>,
-    /// Where the model was put on the bed (src/placement.rs, JSON); None =
-    /// centred as loaded. Jobs from before `plate_json` only.
-    pub placement_json: Option<String>,
-    /// What the job was made from (`server::JobInputs`, JSON).
-    pub inputs_json: Option<String>,
-    /// What the Slice page proposed before the user changed anything (JSON).
-    pub proposed_json: Option<String>,
-    /// The parts on the plate (`placement::PlateLayout`, JSON).
-    pub plate_json: Option<String>,
-    /// Which nozzle each filament prints from and why, on dual-nozzle
-    /// printers (`nozzles::Plan`, JSON); None = the slicer chose.
-    pub nozzle_plan_json: Option<String>,
-    /// How many source models the job has, and how many of them stayed in
-    /// the user's browser.
-    pub model_count: i64,
-    pub local_models: i64,
-    /// The job this one was sliced again from for another printer: the
-    /// first of their family (`Db::job_family`).
-    pub retargeted_from: Option<String>,
 }
 
 /// One of a job's source models (table `job_models`).
@@ -182,7 +101,7 @@ pub struct PrintRecord {
     /// Why it needs approval (pending_approval), and who decided.
     pub approval_reason: Option<String>,
     pub decided_by: Option<String>,
-    /// Its G-code needs review (src/gcode/): only an admin may approve it.
+    /// Its G-code needs review (crates/core/src/gcode/): only an admin may approve it.
     pub safety_review: bool,
     /// Caller explicitly opted into using specialty spool(s) named in `ams_mapping`.
     #[serde(default)]

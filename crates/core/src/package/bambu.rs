@@ -31,7 +31,7 @@ pub fn gcode_entry(index: u32) -> String {
 
 /// Read a package from disk. Errors are messages for the uploader.
 ///
-/// The archive's structure is verified first (src/package/zipcheck.rs), and
+/// The archive's structure is verified first (crates/core/src/package/zipcheck.rs), and
 /// each plate's MD5 is computed from its G-code: a `.md5` entry that
 /// disagrees means the G-code was changed after slicing.
 pub fn inspect(path: &Path) -> Result<Package, String> {

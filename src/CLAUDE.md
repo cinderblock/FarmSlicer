@@ -3,6 +3,11 @@
 Rules and traps for the Rust side. What each module is:
 [docs/architecture.md](../docs/architecture.md).
 
+What needs no server (profiles, packages, the G-code check, matching plates to
+printers) is in `crates/core`, which the public demo runs in the browser: no
+network, database or clock there, and nothing that doesn't compile for
+`wasm32-wasip1`.
+
 ## Permissions and accounts
 
 - **No `admin` checks anywhere.** Every gate names a capability:

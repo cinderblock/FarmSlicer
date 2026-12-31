@@ -4,7 +4,7 @@
 // bbs_3mf.cpp, e.g. a package's plate_N.gcode.md5), so the C++ side links no
 // OpenSSL at all. A compact, standalone RFC 1321 implementation; the functions
 // are C++ inline (mangled names), so they never collide with the libcrypto
-// the Rust side links. Every package is cross-checked: src/package/bambu.rs
+// the Rust side links. Every package is cross-checked: crates/core/src/package/bambu.rs
 // compares the .md5 entry with its own MD5 of the plate's G-code.
 #include <cstddef>
 #include <cstdint>

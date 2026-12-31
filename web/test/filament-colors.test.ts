@@ -17,7 +17,7 @@ const parsed = (filamentColors: string[], toolCount = filamentColors.length) => 
 const plate = { filaments: [{ id: 2, color: "#808080" }] } as unknown as Plate;
 
 test("the slicer's placeholders aren't colours anyone chose", () => {
-  // What src/profiles.rs fills in for several filaments without colours.
+  // What crates/core/src/profiles.rs fills in for several filaments without colours.
   const config_json = JSON.stringify({ filament_colour: ["#808080", "#FFFFFF"], default_filament_colour: ["", ""] });
   expect(jobColors(job({ config_json }), plate)).toEqual([null, null]);
 });

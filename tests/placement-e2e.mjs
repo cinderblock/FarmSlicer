@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// End-to-end test of part placement (src/placement.rs): the orientation and
+// End-to-end test of part placement (crates/core/src/placement.rs): the orientation and
 // position the Slice page's viewer sends with a job are checked, stored on
 // the job and handed to the browser engine. A server built with
 // FARMSLICER_SKIP_CXX is enough (the stub slicer fails server slices; the

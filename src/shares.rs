@@ -313,7 +313,7 @@ async fn mine(State(state): State<Arc<AppState>>, Extension(CurrentUser(user)): 
 // ---- public links ------------------------------------------------------------------
 
 fn job_facts(j: &crate::db::Job, code: &str) -> Value {
-    let plates = crate::printing::package_of(j).map(|p| p.plates.iter().map(|pl| pl.index).collect::<Vec<_>>()).unwrap_or_default();
+    let plates = crate::job::package_of(j).map(|p| p.plates.iter().map(|pl| pl.index).collect::<Vec<_>>()).unwrap_or_default();
     json!({
         "id": j.id,
         "name": j.model_name,

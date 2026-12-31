@@ -1,0 +1,20 @@
+[package]
+name = "farmslicer-demo"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/cinderblock/FarmSlicer"
+publish = false
+
+# `cargo rustc --crate-type cdylib` makes the WebAssembly (web/demo/README.md);
+# as a library, its tests run anywhere.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+farmslicer-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+uuid = { workspace = true }

@@ -766,7 +766,7 @@ fn settings_json(state: &AppState) -> Value {
         "filament_prices": crate::cost::Prices::load(&state.db),
         "guide_notes": state.db.get_setting("guide_notes").unwrap_or_default(),
         "uploads": groups::site_uploads(&state.db),
-        "gcode_limits": crate::gcode::site_limits(&state.db),
+        "gcode_limits": crate::safety::site_limits(&state.db),
         "finished_outcome": crate::outcomes::finished_outcome(state),
         "requeue_failed": crate::queue::requeue_failed(state),
         "mixing": crate::pools::site_mixing(state),
@@ -806,7 +806,7 @@ struct UpdateSettings {
     /// allow | review | deny.
     #[serde(default)]
     uploads: Option<String>,
-    /// What the G-code check tolerates (src/gcode/check.rs `Limits`).
+    /// What the G-code check tolerates (crates/core/src/gcode/check.rs `Limits`).
     #[serde(default)]
     gcode_limits: Option<crate::gcode::Limits>,
     /// Finished prints: `ask` someone how they came out, or count every
@@ -902,7 +902,7 @@ async fn update_settings(
     }
     if let Some(l) = &body.gcode_limits {
         l.validate().map_err(|e| err(StatusCode::BAD_REQUEST, e))?;
-        if *l != crate::gcode::site_limits(&state.db) {
+        if *l != crate::safety::site_limits(&state.db) {
             state.db.set_setting("gcode_limits", Some(&serde_json::to_string(l).unwrap()));
             // Stored checks were made with the old limits.
             crate::safety::spawn_recheck(state.clone());
@@ -928,7 +928,7 @@ async fn guide(State(state): State<Arc<AppState>>) -> Json<Value> {
     Json(json!({
         "notes": state.db.get_setting("guide_notes").unwrap_or_default(),
         "print_rules": groups::PrintRules::site_default(&state.db),
-        "gcode_limits": crate::gcode::site_limits(&state.db),
+        "gcode_limits": crate::safety::site_limits(&state.db),
         "uploads": groups::site_uploads(&state.db),
     }))
 }

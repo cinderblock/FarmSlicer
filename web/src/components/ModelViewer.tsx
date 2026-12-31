@@ -51,7 +51,7 @@ export type { BedShape };
 const EULER_ORDER = "ZYX";
 /** How long a notice ("Added 12 copies") stays up (ms). */
 const NOTICE_MS = 4000;
-/** A copy's scale limits (src/placement.rs). */
+/** A copy's scale limits (crates/core/src/placement.rs). */
 const MIN_SCALE = 0.001;
 const MAX_SCALE = 1000;
 

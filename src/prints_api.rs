@@ -194,7 +194,7 @@ async fn job_thumbnail(
 
 /// A plate's preview image (the first plate's without `plate`).
 pub(crate) async fn plate_thumbnail(job: &Job, plate: Option<u32>) -> Result<impl IntoResponse + use<>, ApiError> {
-    let pkg = printing::package_of(job).ok_or_else(|| api_err(StatusCode::NOT_FOUND, "no package"))?;
+    let pkg = crate::job::package_of(job).ok_or_else(|| api_err(StatusCode::NOT_FOUND, "no package"))?;
     let index = plate.unwrap_or(pkg.plates[0].index);
     let path = job.package_path.clone().ok_or_else(|| api_err(StatusCode::NOT_FOUND, "no package"))?;
     let format = pkg.format;
@@ -249,7 +249,7 @@ fn upload_hold(tree: &Tree, viewer: &Viewer, job: &Job) -> Result<Option<String>
 
 /// The job's package, every plate's G-code checked.
 async fn checked(state: &Arc<AppState>, job: &Job) -> Result<Package, ApiError> {
-    if printing::package_of(job).is_none() {
+    if crate::job::package_of(job).is_none() {
         return Err(api_err(StatusCode::CONFLICT, NO_PACKAGE));
     }
     safety::checked_package(state, job).await.map_err(|e| api_err(StatusCode::CONFLICT, e))
@@ -332,7 +332,7 @@ async fn job_targets(
         .iter()
         .map(|p| {
             let status = state.printer_status(&p.id);
-            let mapping = printing::mapping_for(&job, p, plate, None, status.as_ref());
+            let mapping = crate::matching::mapping_for(&job, p, plate, None, status.as_ref());
             let access = crate::access::standing(&state, &tree, &viewer, p);
             json!({
                 "printer_id": p.id,
@@ -340,15 +340,15 @@ async fn job_targets(
                 "machine_profile": p.machine_profile,
                 "nozzle_diameter": p.nozzle_diameter,
                 "capabilities": crate::printer::protocol_of(p).map(|proto| proto.capabilities()),
-                "incompatible": printing::incompatibility(&state.profile_store, p, pkg.format, plate),
+                "incompatible": crate::matching::incompatibility(&state.profile_store, p, pkg.format, plate),
                 "busy": busy_reason(&state, p),
                 // Printer access for the caller (src/access.rs): `effect`
                 // allow | approve | deny, why, and the rule's note.
                 "access": {"effect": access.effect, "why": access.why, "note": access.note},
                 "ams_mapping": mapping,
                 // Per filament, how well its tray suits it.
-                "ams_mapping_why": printing::explain_mapping(plate, &mapping, status.as_ref()),
-                "problems": printing::send_problems(plate, p, &mapping, status.as_ref()),
+                "ams_mapping_why": crate::matching::explain_mapping(plate, &mapping, status.as_ref()),
+                "problems": crate::matching::send_problems(plate, p, &mapping, status.as_ref()),
                 "status": status,
             })
         })
@@ -359,7 +359,7 @@ async fn job_targets(
         "plates": pkg.plates,
         "targets": targets,
         "needs_approval": needs_approval,
-        // G-code findings (src/gcode/): `blocked` can't be sent at all,
+        // G-code findings (crates/core/src/gcode/): `blocked` can't be sent at all,
         // `needs_review` waits for an admin (who acknowledges it instead).
         "blocked": blocked,
         "needs_review": needs_review,
@@ -458,7 +458,7 @@ async fn send_plate_now(
         .get_printer(&body.printer_id)
         .ok_or_else(|| api_err(StatusCode::NOT_FOUND, "no such printer"))?;
 
-    if let Some(why) = printing::incompatibility(&state.profile_store, &printer, pkg.format, &plate) {
+    if let Some(why) = crate::matching::incompatibility(&state.profile_store, &printer, pkg.format, &plate) {
         return Err(api_err(StatusCode::CONFLICT, format!("can't print here: {why}")));
     }
     let (blocked, review) = check_holds(&plate);
@@ -519,12 +519,12 @@ async fn send_plate_now(
     // A request that waits for approval doesn't need the printer now: the
     // approver's send checks availability and the trays again.
     let status = state.printer_status(&printer.id);
-    let mapping = printing::mapping_for(&job, &printer, &plate, body.ams_mapping.clone(), status.as_ref());
+    let mapping = crate::matching::mapping_for(&job, &printer, &plate, body.ams_mapping.clone(), status.as_ref());
     // Specialty spools require explicit opt-in (ams_mapping naming the slot +
     // allow_specialty: true), even when waiting for approval or ignoring other
     // mapping problems.
-    let specialty_slots = if printing::maps_filaments(&printer) {
-        printing::specialty_in_mapping(&plate, &mapping, status.as_ref())
+    let specialty_slots = if crate::matching::maps_filaments(&printer) {
+        crate::matching::specialty_in_mapping(&plate, &mapping, status.as_ref())
     } else {
         Vec::new()
     };
@@ -532,7 +532,7 @@ async fn send_plate_now(
         return Err((
             StatusCode::CONFLICT,
             Json(json!({
-                "error": printing::specialty_error_message(&specialty_slots),
+                "error": crate::matching::specialty_error_message(&specialty_slots),
                 "specialty_slots": specialty_slots,
             })),
         ));
@@ -541,7 +541,7 @@ async fn send_plate_now(
         if let Some(why) = busy_reason(&state, &printer) {
             return Err(api_err(StatusCode::CONFLICT, why));
         }
-        let problems = printing::send_problems(&plate, &printer, &mapping, status.as_ref());
+        let problems = crate::matching::send_problems(&plate, &printer, &mapping, status.as_ref());
         if !problems.is_empty() && !body.ignore_mapping_problems {
             return Err((
                 StatusCode::CONFLICT,
@@ -551,7 +551,7 @@ async fn send_plate_now(
     }
 
     let print_id = uuid::Uuid::new_v4().to_string();
-    let name = printing::display_name(&job.model_name);
+    let name = crate::matching::display_name(&job.model_name);
     let opted_into_specialty = !specialty_slots.is_empty() && body.allow_specialty;
     let print = state.db.create_print(
         &print_id,
@@ -560,7 +560,7 @@ async fn send_plate_now(
         &printer,
         Some(&user.id),
         job.group_id.as_deref(),
-        &printing::file_name(&name, &print_id, printing::sent_as(&printer, pkg.format)),
+        &crate::matching::file_name(&name, &print_id, crate::matching::sent_as(&printer, pkg.format)),
         &name,
         &serde_json::to_string(&mapping).expect("mappings serialize"),
         &serde_json::to_string(&body.options).expect("options serialize"),
@@ -702,7 +702,7 @@ async fn list_prints(
                     .job_id
                     .as_deref()
                     .and_then(|j| state.db.get_job(j))
-                    .and_then(|job| printing::package_of(&job))
+                    .and_then(|job| crate::job::package_of(&job))
                     .and_then(|pkg| pkg.plate(p.plate as u32).map(|pl| prices.plate(pl))));
                 v["can_control"] = json!(can_control_print(&state, &tree, &viewer, &p));
                 v["can_approve"] = json!(p.status == "pending_approval" && can_approve_print(&state, &tree, &viewer, &p));
@@ -903,7 +903,7 @@ async fn approve_print(
         .as_deref()
         .and_then(|p| state.db.get_printer(p))
         .ok_or_else(|| api_err(StatusCode::CONFLICT, "the printer was removed"))?;
-    if let Some(why) = printing::incompatibility(&state.profile_store, &printer, pkg.format, &plate) {
+    if let Some(why) = crate::matching::incompatibility(&state.profile_store, &printer, pkg.format, &plate) {
         return Err(api_err(StatusCode::CONFLICT, format!("can't print there any more: {why}")));
     }
     if let Some(why) = busy_reason(&state, &printer) {
@@ -912,19 +912,19 @@ async fn approve_print(
     let mapping: Vec<i64> = serde_json::from_str(print.ams_mapping.as_deref().unwrap_or("[]")).unwrap_or_default();
     let options: PrintOptions = serde_json::from_str(print.options.as_deref().unwrap_or("{}")).unwrap_or_default();
     let status = state.printer_status(&printer.id);
-    if printing::maps_filaments(&printer) {
-        let specialty_slots = printing::specialty_in_mapping(&plate, &mapping, status.as_ref());
+    if crate::matching::maps_filaments(&printer) {
+        let specialty_slots = crate::matching::specialty_in_mapping(&plate, &mapping, status.as_ref());
         if !specialty_slots.is_empty() && !(print.allow_specialty || body.allow_specialty) {
             return Err((
                 StatusCode::CONFLICT,
                 Json(json!({
-                    "error": printing::specialty_error_message(&specialty_slots),
+                    "error": crate::matching::specialty_error_message(&specialty_slots),
                     "specialty_slots": specialty_slots,
                 })),
             ));
         }
     }
-    let problems = printing::send_problems(&plate, &printer, &mapping, status.as_ref());
+    let problems = crate::matching::send_problems(&plate, &printer, &mapping, status.as_ref());
     if !problems.is_empty() && !body.ignore_mapping_problems {
         return Err((
             StatusCode::CONFLICT,

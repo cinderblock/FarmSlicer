@@ -174,9 +174,9 @@ impl JobPart {
 
 /// The plates of a job (1-based): its package's, else its layout's.
 pub fn job_plate_numbers(job: &Job) -> Vec<u32> {
-    match crate::printing::package_of(job) {
+    match crate::job::package_of(job) {
         Some(pkg) => pkg.plates.iter().map(|p| p.index).collect(),
-        None => (1..=crate::server::job_plates(job).plates.len() as u32).collect(),
+        None => (1..=crate::job::job_plates(job).plates.len() as u32).collect(),
     }
 }
 

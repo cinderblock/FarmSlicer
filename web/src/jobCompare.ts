@@ -33,7 +33,7 @@ function inputsOf(job: ComparableJob): SliceInputs | null {
     printer_id: "",
     routing: "",
     group_id: "",
-    // One bare plate: jobs from before several (src/placement.rs `PlatesJson`).
+    // One bare plate: jobs from before several (crates/core/src/placement.rs `PlatesJson`).
     plates: layout?.plates ?? (layout?.objects ? [{ objects: layout.objects }] : []),
     models: [{ name: job.model_name, sha256: "" }],
     profile: "",

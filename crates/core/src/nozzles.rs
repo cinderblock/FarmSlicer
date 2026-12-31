@@ -217,7 +217,7 @@ fn loaded_side(f: &Filament, statuses: &[&PrinterStatus]) -> Option<Choice> {
             }
             score[i].0 += 1;
             let close = |t: &&crate::printer::status::Tray| match (&f.colour, &t.color) {
-                (Some(want), Some(have)) => crate::printing::color_distance(want, have) < SAME_COLOUR,
+                (Some(want), Some(have)) => crate::matching::color_distance(want, have) < SAME_COLOUR,
                 _ => false,
             };
             if trays.iter().any(close) {

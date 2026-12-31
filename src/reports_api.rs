@@ -16,7 +16,8 @@ use serde_json::{json, Map, Value};
 
 use crate::permissions::Cap;
 use crate::auth::{self, CurrentUser};
-use crate::server::{AppState, JobInputs};
+use crate::job::JobInputs;
+use crate::server::AppState;
 
 /// Overrides the report shows as settings of their own (the Supports
 /// section's), not as Quick Settings.

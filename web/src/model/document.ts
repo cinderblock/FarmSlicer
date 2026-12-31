@@ -1,7 +1,7 @@
 // What the editor edits: objects made of volumes, as libslic3r's Model has
 // them (ModelObject → ModelVolume). One object is one model file of the job
 // and every copy of it on the plates is an instance placed by the page
-// (src/placement.rs): the object itself has no position.
+// (crates/core/src/placement.rs): the object itself has no position.
 
 import { emptyBox, identity, meshBounds, multiply, type Box, type Mat4, type Mesh } from "./mesh";
 import type { PaintKind, PaintLayer } from "./paint";

@@ -62,7 +62,7 @@ fn entry_json(state: &AppState, tree: &Tree, viewer: &Viewer, e: &QueueEntry, fi
     }
     let mut v = json!(e);
     v["visible"] = json!(true);
-    v["name"] = json!(crate::printing::display_name(&e.job_name));
+    v["name"] = json!(crate::matching::display_name(&e.job_name));
     v["can_manage"] = json!(can_manage_entry(state, tree, viewer, e));
     if let Some(job) = entry_job(state, e) {
         let lines = crate::outcomes::job_plate_lines(state, &job, e.plate as u32);
@@ -80,7 +80,7 @@ fn entry_json(state: &AppState, tree: &Tree, viewer: &Viewer, e: &QueueEntry, fi
         }
         v["lines"] = json!(lines);
         v["projects"] = json!(projects);
-        let pkg = crate::printing::package_of(&job);
+        let pkg = crate::job::package_of(&job);
         let plate = pkg.as_ref().and_then(|p| p.plate(e.plate as u32));
         v["print_time_sec"] = json!(plate.and_then(|p| p.print_time_sec));
         v["weight_g"] = json!(plate.and_then(|p| p.weight_g));
@@ -212,7 +212,7 @@ async fn add_entries(
     if !viewer.can_use_job(&tree, &job) {
         return Err(api_err(StatusCode::FORBIDDEN, "this job is shared with you to look at, not to print"));
     }
-    let pkg = crate::printing::package_of(&job)
+    let pkg = crate::job::package_of(&job)
         .ok_or_else(|| api_err(StatusCode::CONFLICT, "the job has nothing printable yet"))?;
     let plates: Vec<i64> = match (body.plate, &body.plates) {
         (Some(p), None) => vec![p],
@@ -513,7 +513,7 @@ async fn reprint_item(
         .filter(|j| j.item_id == item_id)
         .filter_map(|j| {
             let job = state.db.get_job(&j.job_id)?;
-            crate::printing::package_of(&job).is_some().then_some((j, job))
+            crate::job::package_of(&job).is_some().then_some((j, job))
         })
         .collect();
     plates.sort_by_key(|(j, _)| -j.copies);

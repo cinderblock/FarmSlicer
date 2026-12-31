@@ -84,7 +84,7 @@ pub struct Plate {
     /// The build plate it was sliced for (`curr_bed_type`), when known.
     #[serde(default)]
     pub bed_type: Option<String>,
-    /// What the G-code check found (src/gcode/), once it has run.
+    /// What the G-code check found (crates/core/src/gcode/), once it has run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub check: Option<crate::gcode::PlateCheck>,
     /// The objects on the plate, one name per copy, when the package says
@@ -104,6 +104,15 @@ pub struct Package {
 impl Package {
     pub fn plate(&self, index: u32) -> Option<&Plate> {
         self.plates.iter().find(|p| p.index == index)
+    }
+
+    /// A job's own G-code: where its comments are silent, what the slicer
+    /// reported stands (the check raises it if the G-code takes more, never
+    /// lowers it).
+    pub fn fill_in(&mut self, print_time_sec: Option<f64>, filament_used_g: Option<f64>) {
+        let [plate] = self.plates.as_mut_slice() else { return };
+        plate.print_time_sec = plate.print_time_sec.or(print_time_sec.filter(|t| *t > 0.0));
+        plate.weight_g = plate.weight_g.or(filament_used_g.filter(|g| *g > 0.0));
     }
 
     /// Print time over every plate (the G-code check's where it ran).

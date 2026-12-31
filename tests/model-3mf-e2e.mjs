@@ -2,7 +2,7 @@
 // End-to-end test of 3MF models (src/model_check.rs): settings a 3MF carries
 // per object and per part get the overrides' policy, a damaged package is
 // refused, and a painted, multi-part 3MF the web app wrote is accepted with
-// copies scaled and mirrored (src/placement.rs). The fixtures come from
+// copies scaled and mirrored (crates/core/src/placement.rs). The fixtures come from
 // tests/fixtures/models/make.ts. The stub slicer is enough: the checks run
 // when the job is made.
 //

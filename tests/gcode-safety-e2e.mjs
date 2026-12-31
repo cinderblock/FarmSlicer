@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // End-to-end test of what keeps unsafe G-code off printers: the overrides
 // allowlist (src/config_policy.rs), package structure checks
-// (src/package/zipcheck.rs), the G-code check on every package (src/gcode/,
+// (crates/core/src/package/zipcheck.rs), the G-code check on every package (crates/core/src/gcode/,
 // src/safety.rs) and how sending and approval follow it
 // (src/prints_api.rs), the upload policy and the site's G-code limits.
 //

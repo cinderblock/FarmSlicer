@@ -1,7 +1,7 @@
 // Where a running print is in its G-code, from what the printer reports.
 // Pure (no DOM, no React): unit-tested in web/test/preview-live.test.ts.
 //
-// Printers tell us different things (src/printer/status.rs):
+// Printers tell us different things (crates/core/src/printer/status.rs):
 //  - where they are in the file, in bytes (Klipper, OctoPrint): exact to
 //    the move (a second or so ahead: the printer's motion queue);
 //  - the layer (Bambu, Klipper, Elegoo SDCP): exact to the layer; inside it

@@ -5,7 +5,7 @@
 //! anything else could carry G-code (`machine_start_gcode`,
 //! `change_filament_gcode`, `filament_start_gcode`, ...) or run on the host
 //! (`post_process`). Admins may set any key except the host-side ones. The
-//! G-code checker (src/gcode/) still verifies every slice.
+//! G-code checker (crates/core/src/gcode/) still verifies every slice.
 
 use serde::Deserialize;
 use serde_json::{Map, Value};

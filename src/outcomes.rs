@@ -228,15 +228,15 @@ pub fn job_plate_lines(state: &AppState, job: &Job, plate: u32) -> Vec<Line> {
 }
 
 fn plate_lines(state: &AppState, job: &Job, plate: u32) -> Vec<Line> {
-    let fallback = crate::printing::display_name(&job.model_name);
+    let fallback = crate::matching::display_name(&job.model_name);
     if job.source == "upload" {
-        let objects = crate::printing::package_of(job)
+        let objects = crate::job::package_of(job)
             .and_then(|p| p.plate(plate).map(|p| p.objects.clone()))
             .unwrap_or_default();
         lines_from_objects(&objects, &fallback)
     } else {
         let names: Vec<String> = state.db.job_models(&job.id).into_iter().map(|m| m.name).collect();
-        let plates = crate::server::job_plates(job);
+        let plates = crate::job::job_plates(job);
         match plates.plates.get(plate as usize - 1) {
             Some(layout) => lines_from_layout(layout, &names),
             None => lines_from_objects(&[], &fallback),

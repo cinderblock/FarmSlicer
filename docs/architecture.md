@@ -8,6 +8,24 @@ Rules and traps are not here. They sit beside the code they are about, in
 [wasm](../wasm/CLAUDE.md) and [tests](../tests/CLAUDE.md). A change that adds,
 moves or removes a module updates its entry here in the same commit.
 
+## Crates
+
+- `crates/core` (`farmslicer-core`) — what FarmSlicer knows without a server
+  around it: no network, no database, no clock. Profiles, packages, the
+  G-code check, printers' protocols and status (`printer/`), and which
+  printer and trays suit a plate. The server names its modules as its own
+  (`crate::gcode`, `crate::package`, ...: `src/main.rs`)
+- `crates/core/src/job.rs` — `Job`, `JobInputs` (what it was made from), and
+  the config that makes (`job_config`: profiles, overrides, plate type,
+  colours, the nozzle plan)
+- `crates/core/src/matching.rs` — a plate against a printer: `incompatibility`
+  (package format per protocol, model, nozzle), the AMS mapping
+  (`suggest_mapping`, `explain_mapping`, `check_mapping`), specialty trays,
+  the names a print goes by
+- `crates/demo` — the same for the public demo, as WebAssembly: one function,
+  JSON in and out, called by the demo's service worker (`web/demo/README.md`)
+- the server (`src/`) — everything else
+
 ## Server core
 
 - `src/main.rs` — entry point: db, progress sink, slicer, profile store, server
@@ -17,12 +35,12 @@ moves or removes a module updates its entry here in the same commit.
 - `src/db.rs` — SQLite (printers, jobs, slices, custom_profiles), WAL, additive
   migrations. A job's source models are `job_models` (several, in order;
   `path` '' = kept in the user's browser, found again by `sha256`); what
-  it was made from is `jobs.inputs_json` (`server::JobInputs`: machine,
+  it was made from is `jobs.inputs_json` (`job::JobInputs`: machine,
   process, filaments, plate type, printer, routing, group, source), what
   the Slice page proposed `proposed_json`, its plates `plate_json`.
   `delete_job` returns the files to remove (slices rows go too; prints and
   incidents keep their history)
-- `src/profiles.rs` — OrcaSlicer profile loading, `inherits` resolution,
+- `crates/core/src/profiles.rs` — OrcaSlicer profile loading, `inherits` resolution,
   merge. `resolve_config(machine, process, &[filaments])` is
   `PresetBundle::full_fff_config` without applied extruders: filament list
   keys concatenate per filament, `FILAMENT_VARIANT_KEYS` (libslic3r's
@@ -33,13 +51,13 @@ moves or removes a module updates its entry here in the same commit.
   printers' name ("PLA-S")
 - `src/config_policy.rs` — overrides/custom profiles: members get the
   settings-schema keys only (no G-code keys), nobody gets `post_process`
-- `src/placement.rs` — `Placement` (a row-major rotation applied to the
+- `crates/core/src/placement.rs` — `Placement` (a row-major rotation applied to the
   model as loaded, plus the XY offset of its bounding-box centre from the
   bed centre), `PlateLayout` (one plate: parts by model index, copies
   allowed) and `JobPlates` (the job's `plates`, `{"plates": [...]}`; a bare
   plate reads as one; a job's only part may be unplaced = centred).
   Checked on `POST /api/jobs`, stored as `jobs.plate_json` (`placement_json`
-  on older jobs; `server::job_plates` reads every shape) and handed to both
+  on older jobs; `job::job_plates` reads every shape) and handed to both
   engines (`ModelInput.plates`: each copy's plate). Several plates always
   get a package (`slice_options`, `browser_slice_options`), and a browser
   result for them is refused without it. The wasm engine stages models 1..
@@ -146,7 +164,7 @@ moves or removes a module updates its entry here in the same commit.
   /api/printers/{id}/trays/{slot}/specialty`) by the site setting
   `equipment_editors` (operators | printers | managers); printer views carry
   `can_set_equipment` and `nozzle_reported`
-- `src/specialty.rs` + `src/db/specialty.rs` — specialty spools
+- `crates/core/src/specialty.rs`, `src/specialty.rs` + `src/db/specialty.rs` — specialty spools
   (`plans/specialty-spools.md`): auto-detected from tray/profile metadata
   (Glow, Silk, Marble, Sparkle, Galaxy, Metal, Wood, Translucent, Aero,
   CF/GF-filled, plus Bambu `filament_id` codes; never support materials) and
@@ -155,12 +173,12 @@ moves or removes a module updates its entry here in the same commit.
   spool re-engages protection). Applied to every `PrinterStatus` via
   `AppState::printer_status` / `printer_statuses` and `status_events` (changes
   call `PrinterHub::notify` for immediate SSE updates). Excluded from every
-  automatic path: `printing::suggest_mapping`, `queue::fit` / `dispatch` /
+  automatic path: `matching::suggest_mapping`, `queue::fit` / `dispatch` /
   `send-next`, `nozzles::plan` (for ordinary filaments), Slice defaults /
   retargeting / support-base candidates, and MCP (`list_printers` exposes
   loaded `trays` with `specialty` / `specialty_reason`, and `INSTRUCTIONS` /
   `queue_plates` document the rule). Explicit opt-in requires `ams_mapping`
-  naming the slot plus `allow_specialty: true` (`printing::specialty_in_mapping`,
+  naming the slot plus `allow_specialty: true` (`matching::specialty_in_mapping`,
   409 with `specialty_slots` otherwise, not bypassed by
   `ignore_mapping_problems`; recorded on `prints.allow_specialty`)
 - `src/inventory.rs` + `src/db/inventory.rs` + `src/inventory_api.rs` —
@@ -175,10 +193,10 @@ moves or removes a module updates its entry here in the same commit.
   `inventory.manage` or being a stock's manager gates changes, prices and
   orders; `equipment::may_set` gates naming a tray's spool. Colour names come
   from OrcaSlicer's `BBL/filament/filaments_color_codes.json`
-- `src/nozzles.rs` — each filament's nozzle on dual-nozzle printers (pure,
+- `crates/core/src/nozzles.rs` — each filament's nozzle on dual-nozzle printers (pure,
   unit-tested): `filament_printable`, then what the target printers have
   loaded per side (`Tray.nozzle`), then the printer's `nozzle_priority`,
-  keeping parts and supports apart. `server::job_config` builds every job's
+  keeping parts and supports apart. `job::job_config` builds every job's
   config (profiles, overrides, plate type, then the plan as a Manual
   `filament_map` unless the overrides name one; `jobs.nozzle_plan_json`);
   `POST /api/nozzle-plan` is the Slice page's preview of the same
@@ -217,16 +235,16 @@ moves or removes a module updates its entry here in the same commit.
 
 ## Packages and the G-code check
 
-- `src/package/` — what printers are sent: `bambu.rs` (`.gcode.3mf`
+- `crates/core/src/package/` — what printers are sent: `bambu.rs` (`.gcode.3mf`
   plates, slice_info, `printer_model` from project_settings) and `gcode.rs`
   (plain G-code: model, nozzle, time, filaments, bed type and thumbnails
   from the slicer's comments). A project whose plates are for another
   make (`Plate::for_other_firmware`: a non-Bambu `printer_model`, no model
   id) goes to plain-G-code printers one plate at a time
-  (`package::plate_gcode`, `printing::sent_as`) and is checked as other
+  (`package::plate_gcode`, `matching::sent_as`) and is checked as other
   firmware. A job's time/filament are totals over its plates
   (`Package::total_*`)
-- `src/package/zipcheck.rs` — refuses ambiguous zips (duplicate names,
+- `crates/core/src/package/zipcheck.rs` — refuses ambiguous zips (duplicate names,
   hidden local entries) before anything reads a package
 - `src/model_check.rs` — uploaded 3MF models: zipcheck, then the settings
   they carry per object and part (`model_settings.config`,
@@ -235,7 +253,7 @@ moves or removes a module updates its entry here in the same commit.
   3MF failed: "the file is empty") and refuses a model naming a filament
   the job hasn't (`check_filaments`). The job's `colours` (one `#RRGGBB`
   or "" per filament) set `filament_colour`
-- `src/gcode/` — the G-code check: `lex.rs` (lines read like firmware;
+- `crates/core/src/gcode/` — the G-code check: `lex.rs` (lines read like firmware;
   word-named commands (`SYNC T5`) only when the data names them; `lex_other`
   for other makes' dialects: Klipper extended commands and macros, text
   arguments), `check.rs` (simulation, findings, time planner;
@@ -254,13 +272,12 @@ moves or removes a module updates its entry here in the same commit.
 
 ## Printing, queue and projects
 
-- `src/printing.rs` — sending: compatibility (package format per protocol,
-  model, nozzle), AMS mapping where the protocol maps filaments, dispatch to
-  the driver's send, and `track()` moving prints along from printer
+- `src/printing.rs` — sending (what fits is `matching`): print rules,
+  dispatch to the driver's send, and `track()` moving prints along from printer
   statuses (a print not yet seen running can only start); `src/prints_api.rs`
   — uploads, targets, send, prints, control
 - `src/queue.rs` — the print queue (supply): `fit` (pin, pool,
-  `printing::incompatibility`, blocked G-code; busy and filament problems
+  `matching::incompatibility`, blocked G-code; busy and filament problems
   reported, not refused), `next_for`, `print_ended` (called wherever a
   print ends: `printing::apply`, the send task, the sweep, rejections).
   Storage `db/queue.rs` (order in `ENTRY_ORDER`); API `queue_api.rs`.

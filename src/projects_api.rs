@@ -311,10 +311,10 @@ async fn get_project(
                     })
                 })
                 .collect();
-            let sendable = crate::printing::package_of(&job).is_some();
+            let sendable = crate::job::package_of(&job).is_some();
             Some(json!({
                 "job_id": job.id,
-                "name": crate::printing::display_name(&job.model_name),
+                "name": crate::matching::display_name(&job.model_name),
                 "status": job.status,
                 "sendable": sendable,
                 "visible": visible_job,

@@ -170,7 +170,7 @@ async fn printer_thumbnail(State(state): State<Arc<AppState>>, Path(id): Path<St
     for print in state.db.list_prints(Some(&id), false, 20) {
         if printing::task_name(&print) == job_name {
             let picture = print.job_id.as_deref().and_then(|j| state.db.get_job(j)).and_then(|job| {
-                let format = printing::package_of(&job)?.format;
+                let format = crate::job::package_of(&job)?.format;
                 package::thumbnail(std::path::Path::new(job.package_path.as_deref()?), format, print.plate as u32)
             });
             return picture.map(image).unwrap_or_else(none);

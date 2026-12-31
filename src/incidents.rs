@@ -21,7 +21,6 @@ use crate::db::{Job, NewIncident, PrintRecord};
 use crate::gcode::Severity;
 use crate::package::Package;
 use crate::printer::status::PrinterStatus;
-use crate::printing;
 use crate::server::AppState;
 
 /// Why the job's G-code counts as custom, if it does.
@@ -106,7 +105,7 @@ fn not_the_gcode(error: &str) -> bool {
 /// The job behind a print, when its G-code is custom.
 fn custom_job(state: &AppState, print: &PrintRecord) -> Option<(Job, &'static str)> {
     let job = state.db.get_job(print.job_id.as_deref()?)?;
-    let pkg = printing::package_of(&job);
+    let pkg = crate::job::package_of(&job);
     let reason = custom_reason(&job, pkg.as_ref())?;
     Some((job, reason))
 }

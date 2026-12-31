@@ -441,7 +441,7 @@ pub fn print_ended(app: &AppState, print: &PrintRecord, status: &str) {
         (_, None) => return,
     };
     let Some(printer) = p.printer_id.as_deref() else { return };
-    let Some(package) = p.job_id.as_deref().and_then(|j| db.get_job(j)).and_then(|j| crate::printing::package_of(&j)) else {
+    let Some(package) = p.job_id.as_deref().and_then(|j| db.get_job(j)).and_then(|j| crate::job::package_of(&j)) else {
         return;
     };
     let Some(plate) = package.plates.iter().find(|x| i64::from(x.index) == p.plate) else { return };

@@ -38,11 +38,6 @@ pub fn fingerprint(limits: &Limits) -> String {
     format!("{}-{}", check::CHECKER_VERSION, &hex::encode(h.finalize())[..12])
 }
 
-/// The site's limits (setting `gcode_limits`), defaults for what's unset.
-pub fn site_limits(db: &crate::db::Db) -> Limits {
-    db.get_setting("gcode_limits").and_then(|v| serde_json::from_str(&v).ok()).unwrap_or_default()
-}
-
 /// Whether the plate has a check made with `fingerprint`.
 pub fn is_current(plate: &Plate, fingerprint: &str) -> bool {
     plate.check.as_ref().is_some_and(|c| c.checker == fingerprint)

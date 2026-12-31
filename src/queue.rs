@@ -56,9 +56,9 @@ pub fn fit(state: &AppState, entry: &QueueEntry, printer: &Printer) -> Fit {
         }
     }
     let Some(job) = state.db.get_job(&entry.job_id) else { return refuse("the job is gone".into()) };
-    let Some(pkg) = crate::printing::package_of(&job) else { return refuse("the job has nothing printable".into()) };
+    let Some(pkg) = crate::job::package_of(&job) else { return refuse("the job has nothing printable".into()) };
     let Some(plate) = pkg.plate(entry.plate as u32) else { return refuse(format!("the job has no plate {}", entry.plate)) };
-    if let Some(why) = crate::printing::incompatibility(&state.profile_store, printer, pkg.format, plate) {
+    if let Some(why) = crate::matching::incompatibility(&state.profile_store, printer, pkg.format, plate) {
         return refuse(why);
     }
     if let Some(check) = &plate.check {
@@ -86,13 +86,13 @@ pub fn fit(state: &AppState, entry: &QueueEntry, printer: &Printer) -> Fit {
         crate::access::Effect::Allow => None,
     };
     let status = state.printer_status(&printer.id);
-    let mapping = crate::printing::mapping_for(&job, printer, plate, None, status.as_ref());
+    let mapping = crate::matching::mapping_for(&job, printer, plate, None, status.as_ref());
     Fit {
         printer_id: printer.id.clone(),
         refused: None,
         needs_approval,
         busy: crate::prints_api::busy_reason(state, printer),
-        problems: crate::printing::send_problems(plate, printer, &mapping, status.as_ref()),
+        problems: crate::matching::send_problems(plate, printer, &mapping, status.as_ref()),
     }
 }
 

@@ -102,10 +102,10 @@ struct CreatePrinter {
 fn check_plate(plate: Option<&str>) -> Result<(), ApiError> {
     match plate.map(str::trim) {
         None | Some("") => Ok(()),
-        Some(p) if crate::printing::BED_TYPES.contains(&p) => Ok(()),
+        Some(p) if crate::matching::BED_TYPES.contains(&p) => Ok(()),
         Some(p) => Err((
             StatusCode::BAD_REQUEST,
-            Json(json!({"error": format!("unknown plate type {p:?}; one of {}", crate::printing::BED_TYPES.join(", "))})),
+            Json(json!({"error": format!("unknown plate type {p:?}; one of {}", crate::matching::BED_TYPES.join(", "))})),
         )),
     }
 }
@@ -491,7 +491,7 @@ async fn camera_kind(state: &AppState, p: &Printer) -> Result<CameraKind, String
                 .profile_store
                 .machine_model(&p.machine_profile)
                 .and_then(|m| m.model_id.clone())
-                .or_else(|| crate::bambu::models::id_for(&p.machine_profile).map(String::from));
+                .or_else(|| crate::printer::bambu_models::id_for(&p.machine_profile).map(String::from));
             Ok(crate::camera::bambu_kind(model_id.as_deref(), p.address.trim(), p.access_code.trim()))
         }
         Some(Protocol::Moonraker) => crate::moonraker::camera(p).await,

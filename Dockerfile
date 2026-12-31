@@ -123,8 +123,11 @@ FROM rust:1-slim AS notices
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
-# cargo wants the crate's entry point to exist; nothing compiles it.
-RUN mkdir src && touch src/main.rs && cargo fetch --locked
+COPY --parents crates/*/Cargo.toml ./
+# cargo wants each crate's entry point to exist; nothing compiles them.
+RUN mkdir -p src crates/core/src crates/demo/src \
+    && touch src/main.rs crates/core/src/lib.rs crates/demo/src/lib.rs \
+    && cargo fetch --locked
 COPY --from=web-deps /app/web web
 COPY scripts scripts
 RUN bun scripts/third-party-notices.mjs
@@ -157,12 +160,13 @@ COPY --from=libslic3r /orca/src extern/OrcaSlicer/src
 COPY --from=libslic3r /orca/deps_src extern/OrcaSlicer/deps_src
 COPY Cargo.toml Cargo.lock build.rs ./
 COPY .cargo .cargo
+COPY crates crates
 COPY src src
 COPY cxx cxx
 # The Slice page's settings schema doubles as the overrides allowlist
 # (src/config_policy.rs includes it).
 COPY web/src/data web/src/data
-RUN CARGO_BUILD_JOBS="${JOBS:-$(nproc)}" cargo build --release --locked \
+RUN CARGO_BUILD_JOBS="${JOBS:-$(nproc)}" cargo build --release --locked -p farmslicer \
     && strip target/release/farmslicer
 
 # ---------------------------------------------------------------------------

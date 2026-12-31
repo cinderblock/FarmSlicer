@@ -5,7 +5,7 @@
 // (`POST /api/nozzle-plan`), and the Manual filament map a job's config
 // gets from it. Profiles come from tests/fixtures/profiles (an H2D and an
 // X1C); no printer is online, so the priority alone decides (what's loaded
-// on an AMS is covered by src/nozzles.rs's unit tests).
+// on an AMS is covered by crates/core/src/nozzles.rs's unit tests).
 //
 //   node tests/nozzles-e2e.mjs http://localhost:9337
 //

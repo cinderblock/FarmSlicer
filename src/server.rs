@@ -6,7 +6,7 @@ use axum::{
     routing::{get, post},
     Extension, Json, Router,
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
@@ -22,8 +22,12 @@ use crate::discovery;
 use crate::groups::{Tree, Viewer};
 use crate::groups_api;
 use crate::join_api;
-use crate::nozzles;
 use crate::overlay;
+use crate::job::{
+    HeightChangeKind, JobInputs, check_colours, check_height_change_plates, is_bambu_config, job_inputs, job_placement,
+    job_plates, parse_height_changes,
+};
+use crate::nozzles;
 use crate::placement::{JobPlates, Placement};
 use crate::printer::PrinterHub;
 use crate::printers_api;
@@ -585,79 +589,6 @@ async fn get_job(
     Ok(Json(v))
 }
 
-/// A job's real filament colours, in filament order, `None` where nobody
-/// chose one: its package names a colour then too, but a placeholder. `None`
-/// for uploads: their files' colours are their own. (The web app's twin:
-/// `jobColors`, web/src/jobConfig.ts.)
-pub(crate) fn known_colours(job: &Job) -> Option<Vec<Option<String>>> {
-    if job.source == "upload" {
-        return None;
-    }
-    let inputs = job_inputs(job)?;
-    let list = |raw: &Option<String>, key: &str| -> Value {
-        raw.as_deref()
-            .and_then(|j| serde_json::from_str::<Value>(j).ok())
-            .and_then(|v| v.get(key).cloned())
-            .unwrap_or(Value::Null)
-    };
-    let override_ = list(&job.overrides_json, "filament_colour");
-    let profile = list(&job.config_json, "default_filament_colour");
-    let at = |v: &Value, i: usize| -> Option<String> {
-        let c = match v {
-            Value::Array(a) => a.get(i)?.as_str()?,
-            Value::String(s) if i == 0 => s,
-            _ => return None,
-        };
-        c.starts_with('#').then(|| c.to_string())
-    };
-    Some(
-        (0..inputs.filaments.len())
-            .map(|i| {
-                let own = inputs.colours.get(i).filter(|c| !c.is_empty()).cloned();
-                own.or_else(|| at(&override_, i)).or_else(|| at(&profile, i))
-            })
-            .collect(),
-    )
-}
-
-/// What a job was made from. Jobs from before `inputs_json` name their
-/// profiles in the merged config (`*_settings_id`).
-pub(crate) fn job_inputs(job: &Job) -> Option<JobInputs> {
-    if let Some(inputs) = job.inputs_json.as_deref().and_then(|j| serde_json::from_str(j).ok()) {
-        return Some(inputs);
-    }
-    let config: Value = serde_json::from_str(job.config_json.as_deref()?).ok()?;
-    let text = |key: &str| -> String {
-        match config.get(key) {
-            Some(Value::String(s)) => s.clone(),
-            Some(Value::Array(a)) => a.first().and_then(Value::as_str).unwrap_or_default().to_string(),
-            _ => String::new(),
-        }
-    };
-    let filaments = match config.get("filament_settings_id") {
-        Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).map(String::from).collect(),
-        Some(Value::String(s)) => s.split(';').map(String::from).collect(),
-        _ => Vec::new(),
-    };
-    let machine = text("printer_settings_id");
-    if machine.is_empty() {
-        return None;
-    }
-    Some(JobInputs {
-        machine,
-        process: text("print_settings_id"),
-        filaments,
-        bed_type: text("curr_bed_type"),
-        printer_id: job.printer_id.clone(),
-        routing: job.routing.clone(),
-        color: String::new(),
-        colours: Vec::new(),
-        height_changes: Vec::new(),
-        group_id: job.group_id.clone(),
-        source: job.source.clone(),
-    })
-}
-
 /// A file name safe inside a Content-Disposition header.
 fn attachment_name(name: &str) -> String {
     name.chars().filter(|c| !matches!(c, '"' | '\\' | '\r' | '\n')).collect()
@@ -778,105 +709,6 @@ async fn delete_jobs(
     Ok(Json(json!({"deleted": deleted, "refused": refused})))
 }
 
-/// What a job was made from: the Slice page's choices, recorded so the job
-/// can be sliced again (`jobs.inputs_json`). Overrides live in
-/// `overrides_json`, the parts in `plate_json`.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct JobInputs {
-    pub machine: String,
-    pub process: String,
-    pub filaments: Vec<String>,
-    #[serde(default)]
-    pub bed_type: String,
-    #[serde(default)]
-    pub printer_id: Option<String>,
-    #[serde(default)]
-    pub routing: String,
-    #[serde(default)]
-    pub color: String,
-    /// Each filament's colour (`#RRGGBB`, "" = the profile's), in filament
-    /// order: what the Slice page's filament slots say. Empty = the
-    /// profiles' own.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub colours: Vec<String>,
-    /// Changes by height, on every plate: another filament, a pause or a
-    /// spool swap from a height on.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub height_changes: Vec<HeightChange>,
-    #[serde(default)]
-    pub group_id: Option<String>,
-    /// "server" or "browser".
-    #[serde(default)]
-    pub source: String,
-}
-
-/// A change at a height (the desktop slicers' custom G-code per height,
-/// without free-form G-code): from the first layer at or above `z` print
-/// with filament `filament`, or pause there, or swap the spool there (the
-/// printer profile's colour-change G-code).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct HeightChange {
-    pub z: f64,
-    pub kind: HeightChangeKind,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filament: Option<u32>,
-    /// Only on this plate (1-based); none: on every plate.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub plate: Option<u32>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum HeightChangeKind {
-    Filament,
-    Pause,
-    Swap,
-}
-
-/// The most changes by height a job may have.
-const MAX_HEIGHT_CHANGES: usize = 200;
-
-/// Parse and check a job's changes by height for `filaments` filaments.
-fn parse_height_changes(text: &str, filaments: usize) -> Result<Vec<HeightChange>, String> {
-    if text.trim().is_empty() {
-        return Ok(Vec::new());
-    }
-    let list: Vec<HeightChange> = serde_json::from_str(text).map_err(|e| format!("height_changes: {e}"))?;
-    if list.len() > MAX_HEIGHT_CHANGES {
-        return Err(format!("height_changes: at most {MAX_HEIGHT_CHANGES}"));
-    }
-    for c in &list {
-        if !(c.z.is_finite() && c.z > 0.0 && c.z <= 10_000.0) {
-            return Err("height_changes: each needs a height above the plate".into());
-        }
-        match (c.kind, c.filament) {
-            (HeightChangeKind::Filament, Some(f)) if f >= 1 && (f as usize) <= filaments => {}
-            (HeightChangeKind::Filament, _) => {
-                return Err(format!("height_changes: a change at {} mm names a filament the job doesn't have", c.z));
-            }
-            (_, None) => {}
-            (_, Some(_)) => return Err("height_changes: only filament changes name a filament".into()),
-        }
-        if c.plate == Some(0) {
-            return Err("height_changes: plates are numbered from 1".into());
-        }
-    }
-    Ok(list)
-}
-
-/// Changes by height for a plate the job doesn't have are refused.
-fn check_height_change_plates(changes: &[HeightChange], plates: usize) -> Result<(), String> {
-    match changes.iter().find(|c| c.plate.is_some_and(|p| p as usize > plates)) {
-        Some(c) => Err(format!(
-            "height_changes: the change at {} mm is for plate {}, but the job has {plates}",
-            c.z,
-            c.plate.unwrap_or(0)
-        )),
-        None => Ok(()),
-    }
-}
-
 /// The most filaments a job may use (a plate's parts and supports; AMS
 /// setups go up to 4 units x 4 trays plus external spools).
 const MAX_FILAMENTS: usize = 32;
@@ -950,7 +782,7 @@ fn model_extension(file_name: &str) -> String {
 ///   overrides' `support_filament` / `support_interface_filament` pick
 ///   among them), `overrides`, `bed_type`, `color`,
 ///   `printer_id`, `routing`, `group_id`, `source` ("server" | "browser").
-/// - `plates`: the parts on each plate (src/placement.rs `JobPlates`;
+/// - `plates`: the parts on each plate (crates/core/src/placement.rs `JobPlates`;
 ///   `plate`, one plate, from older pages); `placement`: one model's
 ///   placement, from older pages still.
 /// - `proposed`: what the page proposed before the user changed anything
@@ -1125,7 +957,7 @@ async fn create_job(
     if inputs.filaments.len() > MAX_FILAMENTS {
         return Err(bad(&format!("at most {MAX_FILAMENTS} filaments per job")));
     }
-    if !inputs.bed_type.is_empty() && !crate::printing::BED_TYPES.contains(&inputs.bed_type.as_str()) {
+    if !inputs.bed_type.is_empty() && !crate::matching::BED_TYPES.contains(&inputs.bed_type.as_str()) {
         return Err(bad(&format!("unknown build plate {:?}", inputs.bed_type)));
     }
 
@@ -1344,117 +1176,23 @@ impl JobProject {
     }
 }
 
-/// The config a job slices with: its profiles resolved, the overrides on
-/// top, its build plate, and on dual-nozzle printers each filament's
-/// nozzle (src/nozzles.rs; unless the overrides name a filament map).
+/// [`crate::job::job_config`] with the farm as it is.
 fn job_config(
     state: &AppState,
     inputs: &JobInputs,
     overrides: serde_json::Map<String, Value>,
 ) -> Result<(serde_json::Map<String, Value>, Option<nozzles::Plan>), String> {
-    let filaments: Vec<&str> = inputs.filaments.iter().map(String::as_str).collect();
-    let config_str = state
-        .profile_store
-        .resolve_config(&inputs.machine, &inputs.process, &filaments)
-        .map_err(|e| format!("Profile error: {e}"))?;
-    let mut config: serde_json::Map<String, Value> = serde_json::from_str(&config_str).map_err(|e| e.to_string())?;
-    let map_given = overrides.contains_key("filament_map") || overrides.contains_key("filament_map_mode");
-    config.extend(overrides);
-    if !inputs.bed_type.is_empty() {
-        config.insert("curr_bed_type".into(), json!(inputs.bed_type));
-    }
-    // The job's own colours; "" keeps the profile's.
-    if inputs.colours.iter().any(|c| !c.is_empty()) {
-        let own: Vec<Value> = config.get("filament_colour").and_then(Value::as_array).cloned().unwrap_or_default();
-        let colours = inputs
-            .colours
-            .iter()
-            .enumerate()
-            .map(|(i, c)| match c.as_str() {
-                "" => own.get(i).cloned().unwrap_or_else(|| json!("")),
-                c => json!(c),
-            })
-            .collect();
-        config.insert("filament_colour".into(), Value::Array(colours));
-    }
-    let plan = if map_given { None } else { plan_nozzles(state, inputs, &config) };
-    if let Some(plan) = &plan {
-        config.insert("filament_map_mode".into(), json!("Manual"));
-        config.insert("filament_map".into(), json!(plan.map().iter().map(i64::to_string).collect::<Vec<_>>()));
-    }
-    Ok((config, plan))
-}
-
-/// A job's filament colours: one `#RRGGBB` (or `#RRGGBBAA`) per filament,
-/// "" for the profile's own, or none at all.
-fn check_colours(colours: &[String], filaments: usize) -> Result<(), String> {
-    if colours.is_empty() {
-        return Ok(());
-    }
-    if colours.len() != filaments {
-        return Err(format!("colours: {} given for {filaments} filament(s)", colours.len()));
-    }
-    let hex = |c: &str| c.len() > 1 && c[1..].chars().all(|d| d.is_ascii_hexdigit());
-    match colours.iter().find(|c| !c.is_empty() && !(c.starts_with('#') && matches!(c.len(), 7 | 9) && hex(c))) {
-        Some(c) => Err(format!("colours: {c:?} isn't a #RRGGBB colour")),
-        None => Ok(()),
-    }
-}
-
-/// Each filament's nozzle on a dual-nozzle printer (src/nozzles.rs), from
-/// the printers the job may go to: the one picked, else every printer
-/// whose model and nozzle make the job's machine profile. Their priority
-/// when they agree on one, else the default.
-fn plan_nozzles(state: &AppState, inputs: &JobInputs, config: &serde_json::Map<String, Value>) -> Option<nozzles::Plan> {
-    if !state.profile_store.maps_filaments_to_nozzles(&inputs.machine) {
-        return None;
-    }
-    let printers = state.db.list_printers();
-    let targets: Vec<&crate::db::Printer> = match inputs.printer_id.as_deref() {
-        Some(id) => printers.iter().filter(|p| p.id == id).collect(),
-        None => printers
-            .iter()
-            .filter(|p| {
-                state.profile_store.resolve_machine_variant(&p.machine_profile, &p.nozzle_diameter).as_deref()
-                    == Some(inputs.machine.as_str())
-            })
-            .collect(),
+    // Only a dual-nozzle printer's config depends on what is loaded.
+    let farm: Vec<_> = if state.profile_store.maps_filaments_to_nozzles(&inputs.machine) {
+        let with_status = |p: crate::db::Printer| {
+            let status = state.printer_status(&p.id);
+            (p, status)
+        };
+        state.db.list_printers().into_iter().map(with_status).collect()
+    } else {
+        Vec::new()
     };
-    let mut priorities = targets.iter().filter_map(|p| nozzles::Priority::parse(&p.nozzle_priority));
-    let priority = match priorities.next() {
-        Some(first) if priorities.all(|p| p == first) => first,
-        _ => nozzles::Priority::SupportRight,
-    };
-    let statuses: Vec<_> = targets.iter().filter_map(|p| state.printer_status(&p.id)).collect();
-
-    // Supports: 0 = the part's filament, N = filament N (parts print with 1).
-    let filament_at = |key: &str| -> i64 {
-        match config.get(key) {
-            Some(Value::String(s)) => s.trim().parse().unwrap_or(0),
-            Some(v) => v.as_i64().unwrap_or(0),
-            None => 0,
-        }
-    };
-    let (base, interface) = (filament_at("support_filament"), filament_at("support_interface_filament"));
-    let colours = config.get("filament_colour").and_then(Value::as_array);
-    let filaments: Vec<nozzles::Filament> = inputs
-        .filaments
-        .iter()
-        .enumerate()
-        .map(|(i, name)| {
-            let info = state.profile_store.filament_info(name);
-            let n = i as i64 + 1;
-            nozzles::Filament {
-                material: info.as_ref().map(|f| f.tray_material.clone()).unwrap_or_default(),
-                colour: colours.and_then(|c| c.get(i)).and_then(Value::as_str).filter(|c| !c.is_empty()).map(String::from),
-                support: n != 1 && (n == base || n == interface || info.as_ref().is_some_and(|f| f.support)),
-                printable: info.as_ref().map_or(3, |f| f.printable),
-                specialty: info.as_ref().is_some_and(|f| f.specialty),
-                filament_id: info.as_ref().map(|f| f.filament_id.clone()).filter(|id| !id.is_empty()),
-            }
-        })
-        .collect();
-    nozzles::plan(&filaments, &statuses, priority)
+    crate::job::job_config(&state.profile_store, &farm, inputs, overrides)
 }
 
 /// What the Slice page shows before slicing: the nozzle each filament
@@ -1549,30 +1287,11 @@ pub(crate) fn finish_job(
     }
 }
 
-/// The vendor model id for a merged config's `printer_model`.
-pub(crate) fn printer_model_id(state: &AppState, config_json: &str) -> Option<String> {
-    let config: Value = serde_json::from_str(config_json).ok()?;
-    let model = config.get("printer_model")?.as_str()?;
-    state
-        .profile_store
-        .machine_model(model)
-        .and_then(|m| m.model_id.clone())
-        .or_else(|| crate::bambu::models::id_for(model).map(String::from))
-}
-
 /// A job's printable package path, next to its G-code.
 pub(crate) fn package_output_path(state: &AppState, job_id: &str) -> String {
     let dir = state.data_dir.join("gcode");
     std::fs::create_dir_all(&dir).ok();
     dir.join(format!("{job_id}.gcode.3mf")).to_string_lossy().to_string()
-}
-
-/// Is the config for a Bambu Lab printer? (Sliced projects are their format.)
-fn is_bambu_config(config_json: &str) -> bool {
-    serde_json::from_str::<Value>(config_json)
-        .ok()
-        .and_then(|c| c.get("printer_model")?.as_str().map(|m| m.starts_with("Bambu Lab")))
-        .unwrap_or(false)
 }
 
 /// What the browser engine should produce besides G-code for this job
@@ -1584,7 +1303,7 @@ fn browser_slice_options(state: &AppState, job: &Job, config_json: &str) -> Valu
     json!({
         // Several plates go into one package, whatever the printer.
         "package": bambu || plates.several(),
-        "printer_model_id": if bambu { printer_model_id(state, config_json).unwrap_or_default() } else { String::new() },
+        "printer_model_id": if bambu { crate::job::printer_model_id(&state.profile_store, config_json).unwrap_or_default() } else { String::new() },
         "model_name": job.model_name,
         // Every part on every plate, by model index (the engine stages the
         // models in that order); a single plate also goes as `plate` and a
@@ -1607,7 +1326,7 @@ fn slice_options(state: &AppState, job_id: &str, config_json: &str) -> slicer::S
     let job = state.db.get_job(job_id);
     if is_bambu_config(config_json) {
         options.package_path = package_output_path(state, job_id);
-        options.printer_model_id = printer_model_id(state, config_json).unwrap_or_default();
+        options.printer_model_id = crate::job::printer_model_id(&state.profile_store, config_json).unwrap_or_default();
     } else if job.as_ref().is_some_and(|j| job_plates(j).several()) {
         options.package_path = package_output_path(state, job_id);
     }
@@ -1675,24 +1394,6 @@ fn model_inputs(state: &AppState, job: &Job) -> Result<Vec<slicer::ModelInput>, 
         .collect()
 }
 
-/// The job's plates; stored plates were checked when the job was created
-/// (one bare plate: jobs from before several). Jobs from before plates
-/// have one model, maybe placed.
-pub(crate) fn job_plates(job: &Job) -> JobPlates {
-    job.plate_json
-        .as_deref()
-        .and_then(|j| serde_json::from_str(j).ok())
-        .unwrap_or_else(|| {
-            JobPlates::single(job.placement_json.as_deref().and_then(|j| serde_json::from_str(j).ok()))
-        })
-}
-
-/// The placement of a single-part job (engines from before plates take
-/// only that).
-fn job_placement(job: &Job) -> Option<Placement> {
-    job_plates(job).lone_part().and_then(|o| o.placement.clone())
-}
-
 /// Read a freshly written package, attach it to the job (sendable now) and
 /// check its G-code (src/safety.rs). `own_file`: the package is a file of
 /// its own (a `.gcode.3mf`), not the job's G-code itself, so it counts
@@ -1701,16 +1402,8 @@ fn job_placement(job: &Job) -> Option<Placement> {
 pub(crate) fn record_package(state: &AppState, job_id: &str, path: &str, own_file: bool) -> bool {
     match crate::package::inspect(std::path::Path::new(path)) {
         Ok(mut pkg) => {
-            // The job's own G-code: where its comments are silent, what the
-            // slicer reported stands (the check raises it if the G-code
-            // takes more, never lowers it).
-            if !own_file {
-                if let Some(job) = state.db.get_job(job_id).filter(|_| pkg.plates.len() == 1) {
-                    for plate in &mut pkg.plates {
-                        plate.print_time_sec = plate.print_time_sec.or(job.print_time_sec.filter(|t| *t > 0.0));
-                        plate.weight_g = plate.weight_g.or(job.filament_used_g.filter(|g| *g > 0.0));
-                    }
-                }
+            if !own_file && let Some(job) = state.db.get_job(job_id) {
+                pkg.fill_in(job.print_time_sec, job.filament_used_g);
             }
             state
                 .db
@@ -2189,18 +1882,6 @@ fn cache_control(service_worker: bool, res: &axum::response::Response) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn height_changes_on_one_plate() {
-        let list = parse_height_changes(r#"[{"z":5,"kind":"pause","plate":2},{"z":8,"kind":"swap"}]"#, 1).unwrap();
-        assert_eq!(list[0].plate, Some(2));
-        assert_eq!(list[1].plate, None);
-        assert!(check_height_change_plates(&list, 2).is_ok());
-        assert!(check_height_change_plates(&list, 1).unwrap_err().contains("plate 2"));
-        assert!(parse_height_changes(r#"[{"z":5,"kind":"pause","plate":0}]"#, 1).is_err());
-        // Every plate: not written out, so older jobs' inputs read the same.
-        assert!(!serde_json::to_string(&list[1]).unwrap().contains("plate"));
-    }
 
     #[test]
     fn pages_are_not_transformed() {

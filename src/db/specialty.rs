@@ -1,9 +1,10 @@
 //! Per-slot manual specialty spool overrides (src/specialty.rs).
 
 use rusqlite::{Connection, OptionalExtension, params};
-use serde::Serialize;
 
 use super::Db;
+
+pub use farmslicer_core::specialty::TraySpecialty;
 
 pub(super) fn migrate(conn: &Connection) {
     conn.execute_batch(
@@ -23,21 +24,6 @@ pub(super) fn migrate(conn: &Connection) {
         conn.execute_batch("ALTER TABLE prints ADD COLUMN allow_specialty INTEGER NOT NULL DEFAULT 0;")
             .ok();
     }
-}
-
-#[derive(Debug, Serialize, Clone, PartialEq)]
-pub struct TraySpecialty {
-    pub printer_id: String,
-    pub slot: i64,
-    /// `true`: explicitly marked specialty; `false`: explicitly overridden to ordinary.
-    pub specialty: bool,
-    pub note: String,
-    /// Spool identity when saved (`filament_id|material|name|color`).
-    /// Used so an ordinary (`specialty = false`) override stops applying if a
-    /// different specialty spool is later loaded into the slot.
-    pub spool_key: String,
-    pub updated_by: Option<String>,
-    pub updated_at: String,
 }
 
 fn from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<TraySpecialty> {

@@ -49,7 +49,7 @@ pub struct GroupSettings {
     pub print_rules: Option<PrintRules>,
     /// Pre-sliced uploads (`.gcode.3mf` from Bambu Studio and the like):
     /// "allow", "review" (every print of one waits for approval) or "deny".
-    /// Their G-code is checked either way (src/gcode/).
+    /// Their G-code is checked either way (crates/core/src/gcode/).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uploads: Option<String>,
     /// Public links (anyone with the link) to jobs, projects and folders

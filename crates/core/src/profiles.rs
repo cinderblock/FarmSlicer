@@ -49,7 +49,6 @@ pub struct MachineModel {
 }
 
 pub struct ProfileStore {
-    profiles_dir: PathBuf,
     machines: Vec<ProfileEntry>,
     processes: Vec<ProfileEntry>,
     filaments: Vec<ProfileEntry>,
@@ -100,7 +99,6 @@ impl ProfileStore {
 
         let Ok(vendors) = std::fs::read_dir(profiles_dir) else {
             return Self {
-                profiles_dir: profiles_dir.to_path_buf(),
                 machines,
                 processes,
                 filaments,
@@ -230,7 +228,6 @@ impl ProfileStore {
         );
 
         let mut store = Self {
-            profiles_dir: profiles_dir.to_path_buf(),
             machines,
             processes,
             filaments,

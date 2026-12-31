@@ -4,7 +4,6 @@
 pub mod ftps;
 pub mod hms;
 pub mod link;
-pub mod models;
 pub mod send;
 pub mod status;
 pub mod videos;

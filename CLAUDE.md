@@ -63,7 +63,7 @@ Native builds mirror the Dockerfile's steps:
   fails every server slice, so the binary links and runs without libslic3r.
   `cargo check`/`cargo test` with it work anywhere OpenSSL can build (not on
   this Windows box without Strawberry Perl; not in WSL without make).
-- **Tests**: `cargo test`; `tests/run-e2e.sh` for the API (Linux only; from
+- **Tests**: `cargo test` (the server and `crates/`); `tests/run-e2e.sh` for the API (Linux only; from
   Windows, on buildhost: `tests/CLAUDE.md`); `cd web && bun test` and
   `bun run lint` for the web app. CI runs them all.
 - Windows: Visual Studio Build Tools, Strawberry Perl (MSYS perl can't build
@@ -146,7 +146,7 @@ newest release; `:latest` follows master, and production follows `:latest`.
   capabilities. Adding one: `src/CLAUDE.md`.
 - `cxx/slice_core` is the one slicing pipeline, shared by the server and the
   browser engine.
-- The G-code check (`src/gcode/`, `src/safety.rs`) runs on every package before
+- The G-code check (`crates/core/src/gcode/`, `src/safety.rs`) runs on every package before
   it can be sent.
 
 ## Known Issues

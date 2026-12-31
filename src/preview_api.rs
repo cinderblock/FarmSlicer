@@ -3,7 +3,7 @@
 //!
 //! Whoever can see the job gets its G-code: the plain file when the job has
 //! one, otherwise plate N of its `.gcode.3mf` (checked by
-//! src/package/zipcheck.rs first, like everything else that reads a
+//! crates/core/src/package/zipcheck.rs first, like everything else that reads a
 //! package). Files run to hundreds of MB, so nothing is loaded whole: a
 //! blocking task reads the file and feeds the response through a small
 //! channel, at the pace the client reads.
@@ -34,7 +34,6 @@ use tokio::sync::{mpsc, oneshot};
 use crate::auth::CurrentUser;
 use crate::db::Job;
 use crate::package::{self, PackageFormat, bambu, zipcheck};
-use crate::printing;
 use crate::prints_api::visible_job;
 use crate::server::AppState;
 
@@ -77,7 +76,7 @@ fn source_of(job: &Job, plate: Option<u32>) -> Result<Source, ApiError> {
         .as_deref()
         .map(PathBuf::from)
         .filter(|p| p.is_file() && package::sniff(p) == Ok(PackageFormat::Gcode));
-    let pkg = printing::package_of(job).filter(|p| p.format == PackageFormat::Bambu3mf && !p.plates.is_empty());
+    let pkg = crate::job::package_of(job).filter(|p| p.format == PackageFormat::Bambu3mf && !p.plates.is_empty());
     let project = job.package_path.as_deref().map(PathBuf::from).filter(|p| p.is_file());
 
     match (pkg, project) {
