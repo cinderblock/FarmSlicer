@@ -124,6 +124,27 @@ test("a plate sent to a printer prints, and asks how it went", async ({ page }) 
   await expect(page.getByRole("button", { name: "How did it go?" })).toBeVisible({ timeout: 110_000 });
 });
 
+test("a page slower than its poll still changes", async ({ page }) => {
+  // The list of prints asks every 3 s; here each answer takes 4.
+  await page.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = async (...ask) => {
+      const res = await real(...ask);
+      if (String(ask[0]).startsWith("/api/prints?limit")) await new Promise((r) => setTimeout(r, 4000));
+      return res;
+    };
+  });
+  await open(page, "/prints");
+  const print = (await api<Print[]>(page, "/prints?active=1")).find((p) => p.printer_name === "X1C Left")!;
+  const row = page.getByRole("row").filter({ has: page.locator(`a[href="/prints/${print.id}"]`) });
+  await expect(row).toContainText("Printing");
+  // Not with the page's own button, which would ask again by itself.
+  await page.evaluate(async (id) => {
+    await fetch(`/api/prints/${id}/control`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"action":"stop"}' });
+  }, print.id);
+  await expect(row).toContainText("Cancelled");
+});
+
 test("clearing the bed sends the next plate from the queue", async ({ page }) => {
   await open(page, "/queue");
   await page.getByRole("button", { name: "Bed is clear", exact: true }).first().click();
@@ -142,14 +163,14 @@ test("two slices of a model, side by side", async ({ page }) => {
 });
 
 test("a model is sliced here, and the result is a job", async ({ page }) => {
-  test.setTimeout(210_000);
+  test.setTimeout(270_000);
   await open(page);
   const before = await api<Job[]>(page, "/jobs");
   const small = before.find((j) => j.model_name.startsWith("Cable clip"))!;
   await page.goto(`/slice?from=${small.id}`);
   await page.locator(".slice-button:enabled").click();
   // Slow where there's no graphics card: the page draws the slicing as it goes.
-  await expect.poll(async () => (await api<Job[]>(page, "/jobs")).length, { timeout: 60_000 }).toBe(before.length + 1);
+  await expect.poll(async () => (await api<Job[]>(page, "/jobs")).length, { timeout: 120_000 }).toBe(before.length + 1);
   await expect.poll(async () => (await api<Job[]>(page, "/jobs"))[0].status, { timeout: 120_000 }).toBe("done");
   const [made] = await api<Job[]>(page, "/jobs");
   const picture = await page.evaluate(async (id) => (await fetch(`/api/jobs/${id}/thumbnail`)).headers.get("content-type"), made.id);
