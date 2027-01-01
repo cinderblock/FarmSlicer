@@ -176,6 +176,8 @@ jobs:
     needs: [check, wasm]
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     permissions:
       contents: read
       packages: write
@@ -268,3 +270,85 @@ jobs:
             echo "Paste that into \`servers/buildhost/stacks/farmslicer/pin.json\`"
             echo "in OWNER/ops and push. Nothing reaches buildhost until you do."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The public demo, demo.farmslicer.com (web/demo/README.md): the web app with
+  # a backend in the visitor's browser. Its data is recorded from the image just
+  # pushed. Another branch's run (workflow_dispatch) tests it without deploying.
+  demo:
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    # Holds the deploy token, for master only.
+    environment: ${{ github.ref == 'refs/heads/master' && 'demo' || '' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip1
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wasm-engine
+          path: web/public/wasm
+
+      - name: Install
+        run: |
+          (cd web && bun install --frozen-lockfile)
+          (cd web/demo && bun install --frozen-lockfile && bunx playwright install --with-deps chromium firefox)
+
+      - name: Third-party notices
+        run: node scripts/third-party-notices.mjs
+
+      - name: Backend (crates/demo → WebAssembly)
+        run: cargo rustc --locked -p farmslicer-demo --profile demo --target wasm32-wasip1 --crate-type cdylib
+
+      - name: Record the farm from the image
+        run: web/demo/record/record.sh "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ needs.image.outputs.digest }}"
+
+      # With the recording here, its answers are checked against the server's.
+      - name: Unit tests
+        working-directory: web
+        run: bun test test/demo-clock.test.ts test/demo-backend.test.ts
+
+      - name: Build
+        working-directory: web
+        run: bun run build:demo
+
+      - name: Browser tests
+        working-directory: web/demo
+        run: bun run typecheck && bun run test --project chromium --project firefox
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: demo-test-results
+          path: dist/demo-test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Deploy
+        if: github.ref == 'refs/heads/master'
+        working-directory: web/demo
+        run: bun run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Test the live demo
+        if: github.ref == 'refs/heads/master'
+        working-directory: web/demo
+        run: bun run test --project chromium
+        env:
+          DEMO_URL: https://demo.farmslicer.com

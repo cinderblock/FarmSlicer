@@ -17,63 +17,77 @@ without installing anything or owning a printer. Asked by the maintainer on
 
 - 2026-10-26, the maintainer: **open (no sign-in), in the browser, simulated
   printers.**
+- 2026-12-31, the maintainer, on the design below: **"go for it. get it
+  deployed and live"**. Each change to Cloudflare, the ops repo and the
+  tokens still gets its own yes.
+- 2026-12-31: **"Compare with..." on a job's page: yes**, in the real app too.
+- 2026-12-31: **link it from the site after slicing works in it**, not before.
 
-## Design (recommended 2026-12-31; waiting for the maintainer's yes)
+## Design
 
 **The real web app, built with a demo backend that runs in the visitor's own
 browser, on static hosting.** No server, nothing shared between visitors, no
 uploads, nothing to abuse or reset. The alternatives are at the end.
 
+How it's put together, and how to build it: [web/demo/README.md](../web/demo/README.md).
+
 1. **`web/demo/`**: a second Vite mode (`vite build --mode demo` →
-   `dist/demo`). `main.tsx` starts the demo backend before the app when the
-   mode is `demo`; the normal build has none of it.
-2. **The backend is Mock Service Worker** (`msw`, MIT). It answers `fetch`,
-   `<img>` and worker requests, `EventSource` (`sse()`) and `WebSocket`
-   (`ws`), so no page of the app has to know. Its worker takes the place of
+   `dist/demo`). `main.tsx` starts the demo before the app when the mode is
+   `demo`; the normal build has none of it, and fails if it does.
+2. **The backend is a service worker of our own**, in place of
    `public/sw.js` (one worker per scope), so the demo has no push
-   notifications.
-3. **Recorded data, not hand-written data**: `web/demo/record.mjs`, built on
-   `tests/lib.mjs`, starts the published image with its own empty volume,
-   makes the farm (printers, people, a project, jobs, prints with outcomes),
-   really slices the models, and saves the API's answers and the G-code. A
-   change to the API means running it again, not editing JSON. Dates are
-   saved as offsets, so "2 hours ago" stays true.
-4. **State on top**: a small store in IndexedDB holds what the visitor
-   changes (queue, sent prints, outcomes, printer settings), over the
-   recording. A "Reset" puts it back.
+   notifications. It answers `fetch`, `<img>`, worker requests and
+   `EventSource`, so no page of the app has to know. It can't answer
+   WebSockets, so the demo has no cameras. Not Mock Service Worker, as first
+   planned: see Findings.
+3. **Recorded data, not hand-written data**: `web/demo/record/`, built on
+   `tests/lib.mjs`, starts the image with its own empty volume, makes the
+   farm through the API (printers, people, a project, jobs, prints with
+   outcomes), really slices the models, and saves the API's answers and the
+   G-code.
+   - **The recording isn't committed.** CI makes it from the image it has
+     just built, so the demo can't drift from the server.
+   - What's in the past is backdated in the server's own database between two
+     runs, so its totals and estimates agree with the dates.
+   - The browser moves every date by the time since the recording, so
+     "2 hours ago" stays true.
+   - The server runs with only the profiles the demo needs
+     (`ORCA_RESOURCES_DIR`), and the browser gets the same ones.
+4. **State on top**: IndexedDB holds what the visitor changes (queue, sent
+   prints, outcomes, printer settings, their own slices), over the recording.
+   "Start over" puts it back; so do a day's absence and a new recording.
 5. **The fake printers are clocks**: a print's layer, percentage,
    temperatures and place in the file are worked out from when it started,
    any pauses, and the G-code's own layer times. So a reload, a second tab
-   or a stopped worker can't lose it. One long print is always partway;
-   when it ends it starts again. What a visitor sends runs fast (about a
-   minute), so they reach "How did it come out?".
+   or a stopped worker can't lose it. Two prints are under way from the
+   start, at a real printer's pace. What a visitor sends runs fast (a bit
+   over a minute), so they reach "How did it come out?".
    - One is a Klipper printer: those report the byte they are at, so the
-     layer view follows the nozzle to the move. The others: a Bambu Lab with
-     an AMS (trays, mapping), one idle, and one offline.
-6. **Models**: 3DBenchy (CC0 since February 2025), and parts of our own made
+     layer view follows the nozzle to the move. Another is a Bambu Lab with
+     an AMS (trays, mapping); one waits for its bed to be cleared, and one is
+     offline.
+6. **Models**: 3DBenchy (CC0 since April 2025), and parts of our own made
    with `web/src/model/primitives.ts`. Nothing else without a licence that
    allows it.
 7. **Versions to compare**: each model as 0.20 mm Standard, 0.20 mm Strength
    and 0.12 mm Fine. The first two overlay well (same layers); a different
    layer height reads better side by side (`slice-history-and-diff.md`).
-8. **A strip across the top**: "Demo: simulated printers. Everything stays
-   in this browser." with Reset, and Run your own.
-9. **Whatever isn't covered says so**: an unknown `/api/*` request gets a
-   501 and a console error, never the app's `index.html`. Pages the demo
-   leaves out (accounts, roles, integrations) are out of its menu: the
-   demo's person doesn't have those permissions.
+8. **A strip across the top** says what this is, with Start over and a link
+   to the site.
+9. **Whatever isn't covered says so**: an unknown `/api/*` read gets a 501
+   and a console error, never the app's `index.html`; a change the demo can't
+   make is refused in words. Pages the demo leaves out (accounts, roles,
+   integrations) are out of its menu: the demo's person doesn't have those
+   permissions.
 
 ### Slicing in the demo
 
-The browser engine already slices without the server, but three steps around
-it are the server's: merging the profiles (`src/profiles.rs`), reading the
-sliced package (`src/package/`), and the G-code check (`src/gcode/`). A job
-without them can't be sent to a printer.
-
-Don't write them again in JavaScript, and don't fake the check's verdict.
-They are nearly free of the server already (they open files by path, and
-`gcode::site_limits` reads the database), so move them to a crate of their
-own that the server uses and that also compiles to WebAssembly for the demo.
+The browser engine already sliced without the server, but three steps around
+it were the server's: merging the profiles, reading the sliced package, and
+the G-code check. They're now a crate of their own, `crates/core`, which the
+server uses and `crates/demo` compiles to WebAssembly (`wasm32-wasip1`) for
+the service worker. Not written again in JavaScript, and the check's verdict
+isn't faked.
 
 ### Hosting
 
@@ -83,58 +97,61 @@ own that the server uses and that also compiles to WebAssembly for the demo.
   (`/api`, `/wasm`, `/jobs`), and the service worker its scope.
 - `_headers` sends COOP `same-origin` and COEP `require-corp`, as the server
   does: the multithreaded engine needs them.
-- Deployed by this repo's CI, from the `wasm-engine` artifact it already
-  builds. Workers Builds would have to build the engine from scratch.
+- Deployed by this repo's CI (the `demo` job), with the `wasm-engine` artifact
+  and the image it has just built. Workers Builds would have to build the
+  engine from scratch.
+- `cf` uploads it, as for the project site. `cf` has no local server for
+  static files, so the browser tests run on `wrangler dev`.
 - Needs, each with the maintainer's OK: the Worker and the hostname in the
-  ops repo, and one scoped deploy token as a secret of this repo.
+  ops repo, and one scoped deploy token in this repo's `demo` environment
+  (usable from `master` only).
 
 ## Steps
 
-1. [ ] The maintainer's yes to the design, and the questions below
-2. [ ] `record.mjs`, and a recording
-3. [ ] Demo mode: the backend, the clock printers, the strip, Reset
-4. [ ] The Slice page opens on a sliced model with its versions in the
-   history
-5. [ ] Playwright, against the built demo: each page opens with no 501 and
-   no console error; follow, pause and stop the print; send a plate; compare
+1. [x] The maintainer's yes to the design, and "Compare with..."
+2. [x] `record/`, and a recording
+3. [x] Demo mode: the backend, the clock printers, the strip, Start over
+4. [x] The shared crate, and slicing in the demo
+5. [x] Playwright, against the built demo: each page opens with no 501 and
+   no console error; follow, pause and stop the print; send a plate; compare;
+   slice; download
 6. [ ] Hosting (staged for approval), then the first deploy. Not linked yet
-7. [ ] The shared crate, and slicing in the demo
-8. [ ] Review of the texts, then `SITE.demoLive` on farmslicer.com
+   - [x] The `demo` job in `build.yml` (not yet run)
+   - [ ] The ops entry, the `demo` environment, and the deploy token
+7. [ ] Review of the texts, then `SITE.demoLive` on farmslicer.com
    (`app/site.ts`)
+
+Later, maybe: the Slice page opening with a sliced model and its versions in
+the history.
 
 Done before: "Source code" is linked on every page (AGPL section 13).
 
-## Open questions for the maintainer
-
-1. **Go with this design?** Recommended: yes.
-2. **"Compare with..." on a job's page?** Today slices can only be compared
-   on the Slice page, among those this browser remembers; `/jobs` can't.
-   Visitors will look in Jobs first. It would be a feature of the real app
-   too (`SliceCompare` only needs two job ids). Recommended: yes, before
-   step 4.
-3. **Link it from the site before slicing works (after step 6), or after
-   (step 8)?** Recommended: after. Slicing in the browser is the first thing
-   the site promises.
-
 ## Findings
 
-Checked 2026-12-31 on 23a211c, by reading; nothing has been built or tried:
+2026-12-31, from 23a211c:
 
 - The server has 191 routes. The pages the demo needs (printers, jobs,
   prints, queue, projects, slice) use a fraction of them.
 - There's no API client to swap: pages call `fetch` directly, G-code is read
   in a worker, thumbnails are `<img>`, status is an `EventSource` and cameras
   a `WebSocket`. Hence a service worker, not a fake client.
+- **Mock Service Worker answers in the page**, not in its worker: 3.0.13
+  passes a web worker's request to a page only while one is visible
+  (`resolveMainClient`), else to the network. With a worker of our own there's
+  one copy of the state for all tabs, and no dependency. WebSockets are what
+  it costs.
 - The engine fits static hosting: 10.0 MB (`st`) and 10.7 MB (`mt`), and
-  Workers takes files up to 25 MiB. The G-code has to stay under that too:
-  store it gzipped.
-- msw 3.0.13's service worker passes a web worker's request to a page only
-  while one is visible (`resolveMainClient`), else to the network. So keep
-  recorded G-code as real files that also answer there.
-- msw has to be in the third-party notices, or the build fails
-  (`vite.config.ts`, `third-party-notices`).
-- `tests/fake-*` need the real server: good for `record.mjs`, no use in the
-  browser.
+  Workers takes files up to 25 MiB. G-code is stored gzipped.
+- The whole demo is about 52 MB; a visitor downloads what the pages they open
+  need.
+- `vite preview` drops the COEP header on a 304, which stops the engine in
+  WebKit. `wrangler dev` (and Cloudflare) sends `_headers` with a 304 too.
+- Slicing "Cable clip" in Chromium: about 3 s with a graphics card, 50 s
+  without one (CI), nearly all of it drawing the preview.
+- Playwright's WebKit for Windows crashes while slicing. Safari itself hasn't
+  been tried.
+- The same answers as the server's: `web/test/demo-backend.test.ts` compares
+  them route by route with the recording.
 
 ## The alternatives
 

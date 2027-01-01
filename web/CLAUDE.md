@@ -65,6 +65,14 @@ Rules and traps for the frontend. What each file is:
 - `model/load.ts` must write the same bytes for the same model: kept models are
   found again by SHA-256.
 
+## The public demo ([web/demo](demo/README.md))
+
+- A page that reads a new `/api` route needs an answer in `demo/worker/`, or
+  the `demo` job fails: unknown routes are a 501 there. A change the demo can't
+  make is refused in words (`demo/worker/api.ts`).
+- What only a real server can do is hidden with `DEMO` (`src/demo.ts`). Use it
+  sparingly: the demo is the app, not a version of it.
+
 ## App shell
 
 - `public/sw.js` has **no fetch handler and no cache** on purpose:

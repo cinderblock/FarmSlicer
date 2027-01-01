@@ -520,6 +520,10 @@ moves or removes a module updates its entry here in the same commit.
   package lands in MEMFS at the report's `package` path), `fs_cancel`,
   `fs_free`; `Module.fsLive` gets the live view's frames), vendored
   find-modules/shims/patch, `build.sh`, tests
+- `web/demo/` — the public demo: the app with a backend in the visitor's
+  browser, a service worker over recorded answers
+  ([README](../web/demo/README.md)). `web/src/demo.ts` (`DEMO`) is the app's
+  side: what only a real server can do isn't offered there
 - `web/src/engine/` — browser engine: `client.ts` (main thread API),
   `worker.ts` (Web Worker hosting the module), `types.ts`
 
