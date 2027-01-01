@@ -325,9 +325,10 @@ jobs:
         working-directory: web
         run: bun run build:demo
 
+      # Without a graphics card, Firefox has WebGL only where there's a display.
       - name: Browser tests
         working-directory: web/demo
-        run: bun run typecheck && bun run test --project chromium --project firefox
+        run: bun run typecheck && xvfb-run -a bun run test --project chromium --project firefox
 
       - uses: actions/upload-artifact@v7
         if: failure()

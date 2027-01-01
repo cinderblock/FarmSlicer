@@ -68,7 +68,8 @@ else.
   and WebKit, served as Cloudflare does. With
   `DEMO_URL=https://demo.farmslicer.com` it tests the live one. Without a
   graphics card the slicing test takes a minute or more, nearly all of it
-  drawing. Playwright's WebKit for Windows crashes in it.
+  drawing, and Firefox on Linux needs a display to draw at all (`xvfb-run -a`).
+  Playwright's WebKit for Windows crashes in it.
 
 ## Hosting
 
