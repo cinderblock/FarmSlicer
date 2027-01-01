@@ -765,7 +765,8 @@ moves or removes a module updates its entry here in the same commit.
 - Model against camera (the divider over a print's video, the preview's "Camera view"):
   `web/src/printerCameras.ts` (pure) has where each printer model's camera
   sits and how its lens bends, measured by hand; a model not in it has
-  neither. The camera is fixed to the frame and the bed moves down,
+  neither, and a printer without its camera has no "Camera view"
+  (`cameraOf`). The camera is fixed to the frame and the bed moves down,
   so one pose, relative to the nozzle's height, fits every layer.
   `components/PlayerCompare.tsx` (the divider, on printer cards and in
   `CameraModal` while printing, and in `PrintPlayer`; at rest at the right

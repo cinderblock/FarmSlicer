@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { axes, lensMesh, pixelOf, printerCamera, rayAt, WIDEST, type Vec3 } from "../src/printerCameras";
+import { axes, cameraOf, lensMesh, pixelOf, printerCamera, rayAt, WIDEST, type Vec3 } from "../src/printerCameras";
 
 const x1c = printerCamera("Bambu Lab X1 Carbon")!;
 const h2d = printerCamera("Bambu Lab H2D")!;
@@ -9,6 +9,16 @@ test("only cameras we've measured", () => {
   expect(printerCamera("Bambu Lab A1")).toBeNull();
   expect(printerCamera("toString")).toBeNull();
   expect(printerCamera(undefined)).toBeNull();
+});
+
+test("only a printer that has its camera has a view from it", () => {
+  const printer = { machine_profile: "Bambu Lab X1 Carbon", configured: true, capabilities: { camera: true } };
+  expect(cameraOf(printer)).toBe(x1c);
+  expect(cameraOf({ ...printer, capabilities: { camera: false } })).toBeNull();
+  expect(cameraOf({ ...printer, capabilities: null })).toBeNull();
+  expect(cameraOf({ ...printer, configured: false })).toBeNull();
+  expect(cameraOf({ ...printer, machine_profile: "Voron 2.4 350" })).toBeNull();
+  expect(cameraOf(null)).toBeNull();
 });
 
 describe("where real prints are in the picture", () => {

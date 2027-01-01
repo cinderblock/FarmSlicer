@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import { useJson } from "../../api";
 import { bedFromConfig, jobColors, packagePlates, parseObject, printColors, type ColoredJob } from "../../jobConfig";
-import { printerCamera, type PrinterCamera } from "../../printerCameras";
+import type { PrinterCamera } from "../../printerCameras";
 import type { PrinterStatus, PrintRecord } from "../../printers";
 import type { Bed } from "../viewer/part";
 import type { FilamentColors } from "./colors";
@@ -24,7 +24,7 @@ export interface PrintLayers {
   filamentColors: FilamentColors;
   /** Where the print is, or where it stopped. */
   live: PrintProgress | null;
-  /** The printer's own camera, where its place is known. */
+  /** The printer's own camera, if it has one and its place is known. */
   view: PrinterCamera | null;
 }
 
@@ -56,7 +56,7 @@ export function printProgress(print: PrintRecord, status: PrinterStatus | undefi
  *  `wanted`: false puts off asking for the job. */
 export function usePrintLayers(
   print: PrintRecord | null | undefined,
-  machineProfile: string | null | undefined,
+  view: PrinterCamera | null,
   status: PrinterStatus | undefined,
   wanted = true,
 ): PrintLayers | null {
@@ -78,6 +78,6 @@ export function usePrintLayers(
     bed,
     filamentColors,
     live: printProgress(print, status),
-    view: printerCamera(machineProfile),
+    view,
   };
 }

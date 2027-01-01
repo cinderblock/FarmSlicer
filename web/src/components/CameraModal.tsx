@@ -39,8 +39,8 @@ export default function CameraModal({
   const [swipe, setSwipe] = useState(AT_REST);
   // Nothing printing, nothing to compare: the next print starts with just the video.
   if (!busy && swipe !== AT_REST) setSwipe(AT_REST);
-  const layers = usePrintLayers(watchable, machineProfile, status, chosen !== "video" || swipe.split < 1);
   const lens = printerCamera(machineProfile);
+  const layers = usePrintLayers(watchable, lens, status, chosen !== "video" || swipe.split < 1);
   const picked: WatchView = layers ? chosen : "video";
   // While the video is compared with the model, the layers step aside.
   const view: WatchView = picked === "both" && lens && isComparing(swipe) ? "video" : picked;

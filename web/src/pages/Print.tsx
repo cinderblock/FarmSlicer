@@ -13,7 +13,7 @@ import PrintControls from "../components/PrintControls";
 import PrintWatch from "../components/PrintWatch";
 import { usePrintLayers } from "../components/preview/usePrintLayers";
 import { previewPath } from "../links";
-import { printerCamera } from "../printerCameras";
+import { cameraOf, printerCamera } from "../printerCameras";
 import { ACTIVE_PRINT, outcomeText, usePrinterStatuses, type Printer, type PrintRecord } from "../printers";
 
 const STATUS_LABELS: Record<PrintRecord["status"], string> = {
@@ -46,7 +46,7 @@ export default function PrintPage() {
   const statuses = usePrinterStatuses();
   const status = print?.printer_id ? statuses[print.printer_id] : undefined;
 
-  const layers = usePrintLayers(print, printer?.machine_profile, status);
+  const layers = usePrintLayers(print, cameraOf(printer), status);
   const printing = print?.status === "printing" || print?.status === "paused";
 
   if (!print) {

@@ -385,7 +385,7 @@ export default function PrinterCard({
   const [swipe, setSwipe] = useState(AT_REST);
   // Nothing printing, nothing to compare: the next print starts with just the video.
   if (!busy && swipe !== AT_REST) setSwipe(AT_REST);
-  const layers = usePrintLayers(print?.name ? print : null, printer.machine_profile, status, swipe.split < 1);
+  const layers = usePrintLayers(print?.name ? print : null, lens, status, swipe.split < 1);
   const previewKey = `${printer.id}:${status?.online ? 1 : 0}:${retryNonce}`;
   const activePreviewError = previewError?.key === previewKey ? previewError.message : null;
   const heatOn = !!status && (status.nozzles.some((n) => n.target > 0) || (status.bed?.target ?? 0) > 0);

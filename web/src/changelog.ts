@@ -27,7 +27,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     highlights: [
       "Every job's page now has a Compare with… button. Pick another job to see which settings differ, the time and filament each takes, and the layers overlaid or side by side. Other slices of the same model come first in the list.",
     ],
-    fixes: "Slicing no longer gets stuck at 5% on computers with more than 16 processor threads, pages update again on slow connections, and settings don't show through the Slice button.",
+    fixes: "Slicing no longer gets stuck at 5% on computers with more than 16 processor threads, pages update again on slow connections, settings don't show through the Slice button, and the 3D preview hides Camera view for printers without a camera.",
   },
   {
     id: "2026-12-29",

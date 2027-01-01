@@ -65,6 +65,13 @@ export function printerCamera(model: string | null | undefined): PrinterCamera |
   return model && Object.hasOwn(CAMERAS, model) ? CAMERAS[model] : null;
 }
 
+/** This very printer's camera: null too when it has none, whatever its model usually has. */
+export function cameraOf(
+  printer: { machine_profile: string; configured: boolean; capabilities: { camera: boolean } | null } | null | undefined,
+): PrinterCamera | null {
+  return printer?.configured && printer.capabilities?.camera ? printerCamera(printer.machine_profile) : null;
+}
+
 /** Which way the camera's right, up and forward point. */
 export function axes(c: PrinterCamera): { right: Vec3; up: Vec3; forward: Vec3 } {
   const rad = Math.PI / 180;
