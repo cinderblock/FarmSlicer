@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // For `bun run serve` and the browser tests only: serves the build
+  // (dist/demo) here as Workers static assets does. Deploys use
+  // cloudflare.config.ts; keep the settings they share in step.
+  "name": "farmslicer-demo",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "../../dist/demo",
+    // The app's pages (/jobs, /prints/…) are all index.html.
+    "not_found_handling": "single-page-application",
+  },
+  // Service workers need HTTPS or this machine itself, so not its LAN address.
+  "dev": { "ip": "127.0.0.1", "port": 4174 },
+}

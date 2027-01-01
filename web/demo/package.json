@@ -1,0 +1,17 @@
+{
+  "name": "farmslicer-demo",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "serve": "wrangler dev",
+    "test": "playwright test",
+    "deploy": "cf deploy ../../dist/demo --force --no-provision"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "cf": "^1.4.0",
+    "wrangler": "^4.172.1"
+  }
+}

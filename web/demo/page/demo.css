@@ -1,0 +1,68 @@
+/* The strip above the app, and the page for browsers that can't run the demo. */
+
+/* The app's page, not this element, is what the strip sticks to. */
+.demo-at {
+  display: contents;
+}
+
+.demo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.4rem max(1rem, env(safe-area-inset-right)) 0.4rem max(1rem, env(safe-area-inset-left));
+  /* The tint is see-through in dark, and the page scrolls behind it. */
+  background: linear-gradient(var(--tone-accent), var(--tone-accent)), var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+/* The strip stays, and what the app makes as tall as the window leaves it
+   room (--demo-strip: its height, from Strip.tsx). On phones it scrolls away. */
+@media (min-width: 801px) {
+  .demo-strip {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .app {
+    min-height: calc(100vh - var(--demo-strip, 0px));
+  }
+
+  .sidebar {
+    top: var(--demo-strip, 0px);
+    height: calc(100dvh - var(--demo-strip, 0px));
+  }
+
+  .slice-layout {
+    height: calc(100dvh - 4.5rem - var(--demo-strip, 0px));
+  }
+}
+
+.demo-strip p {
+  margin: 0;
+}
+
+.demo-strip strong {
+  margin-right: 0.35rem;
+}
+
+.demo-strip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.demo-strip-actions a {
+  display: inline-flex;
+  align-items: center;
+}
+
+.demo-trouble {
+  max-width: 34rem;
+  margin: 15vh auto 0;
+  padding: 0 1.25rem;
+}

@@ -20,6 +20,7 @@ import { notifyLocation, reloadedQuietly } from "../appUpdate";
 import { onOpenRequest } from "../serviceWorker";
 import { sourceUrl } from "../source";
 import { CHANGELOG, type ChangelogEntry } from "../changelog";
+import { DEMO } from "../demo";
 import { localDay, markSeen, seenId, unseenEntries } from "../whatsNew";
 
 /** How often admins' sidebar checks for new feedback. */
@@ -28,6 +29,7 @@ const FEEDBACK_POLL_MS = 60_000;
 export default function Layout() {
   const { user, can, status, logout } = useAuth();
   const triages = can("feedback.triage");
+  const canLogOut = !status?.auth_disabled && !DEMO;
   const location = useLocation();
   const sections = visibleSections(can);
   const [feedback, setFeedback] = useState<FeedbackPrefill | null>(null);
@@ -192,23 +194,25 @@ export default function Layout() {
                 </span>
               )}
             </button>
-            <button
-              className="sidebar-action"
-              onClick={() => {
-                setMenuAt(null);
-                setFeedback(prefillFor(location.pathname, location.search));
-              }}
-            >
-              <Icon name="feedback" />
-              Send feedback
-            </button>
-            {!triages && (
+            {!DEMO && (
+              <button
+                className="sidebar-action"
+                onClick={() => {
+                  setMenuAt(null);
+                  setFeedback(prefillFor(location.pathname, location.search));
+                }}
+              >
+                <Icon name="feedback" />
+                Send feedback
+              </button>
+            )}
+            {!triages && !DEMO && (
               <NavLink to="/feedback" className="sidebar-action">
                 <Icon name="list" />
                 My feedback
               </NavLink>
             )}
-            <InstallApp />
+            {!DEMO && <InstallApp />}
           </div>
           <div className="sidebar-account">
             {status?.auth_disabled ? (
@@ -244,7 +248,7 @@ export default function Layout() {
                 <Icon name={theme === "system" ? "monitor" : theme === "light" ? "sun" : "moon"} />
               </button>
             </Tip>
-            {!status?.auth_disabled && (
+            {canLogOut && (
               <Tip text="Log out">
                 <button className="btn-sm btn-ghost btn-icon" onClick={() => logout()} aria-label="Log out">
                   <Icon name="logout" />
@@ -276,10 +280,10 @@ export default function Layout() {
         <CommandPalette
           sections={sections}
           onClose={() => setPalette(false)}
-          onFeedback={() => setFeedback(prefillFor(location.pathname, location.search))}
+          onFeedback={DEMO ? undefined : () => setFeedback(prefillFor(location.pathname, location.search))}
           onWhatsNew={() => setWhatsNew({ entries: null })}
           onTheme={setTheme}
-          onLogout={status?.auth_disabled ? undefined : logout}
+          onLogout={canLogOut ? logout : undefined}
         />
       )}
     </div>

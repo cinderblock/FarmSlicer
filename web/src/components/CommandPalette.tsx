@@ -50,7 +50,7 @@ export default function CommandPalette({
 }: {
   sections: NavSection[];
   onClose: () => void;
-  onFeedback: () => void;
+  onFeedback?: () => void;
   onWhatsNew: () => void;
   onTheme: (choice: ThemeChoice) => void;
   onLogout?: () => void;
@@ -89,12 +89,14 @@ export default function CommandPalette({
     out.push(
       { id: "act:slice", label: "Slice a model", group: "Actions", icon: "slice", keywords: "new upload stl", run: go("/slice") },
       { id: "act:account", label: "Account and passkeys", group: "Actions", icon: "user", keywords: "profile notifications api key", run: go("/account") },
-      { id: "act:feedback", label: "Send feedback", group: "Actions", icon: "feedback", keywords: "bug report problem idea", run: onFeedback },
       { id: "act:new", label: "What's new", group: "Actions", icon: "sparkles", keywords: "changelog release notes", run: onWhatsNew },
       { id: "act:light", label: "Light theme", group: "Actions", icon: "sun", keywords: "appearance colour color mode", run: () => onTheme("light") },
       { id: "act:dark", label: "Dark theme", group: "Actions", icon: "moon", keywords: "appearance colour color mode", run: () => onTheme("dark") },
       { id: "act:system", label: "System theme", group: "Actions", icon: "monitor", keywords: "appearance colour color mode auto", run: () => onTheme("system") },
     );
+    if (onFeedback) {
+      out.push({ id: "act:feedback", label: "Send feedback", group: "Actions", icon: "feedback", keywords: "bug report problem idea", run: onFeedback });
+    }
     if (onLogout) out.push({ id: "act:logout", label: "Log out", group: "Actions", icon: "logout", keywords: "sign out", run: onLogout });
     const on = (kind: LabelKind, id: string) => labels?.links[kind]?.[id] ?? [];
     for (const p of printers ?? []) {
