@@ -22,6 +22,9 @@ without installing anything or owning a printer. Asked by the maintainer on
   tokens still gets its own yes.
 - 2026-12-31: **"Compare with..." on a job's page: yes**, in the real app too.
 - 2026-12-31: **link it from the site after slicing works in it**, not before.
+- 2027-01-01: **it stays in this repo**, not one of its own: it follows the
+  server's answers and shares its code. Yes to the trial run, the ops push and
+  the merge to `master`.
 
 ## Design
 
@@ -116,16 +119,15 @@ isn't faked.
    no console error; follow, pause and stop the print; send a plate; compare;
    slice; download
 6. [ ] Hosting (staged for approval), then the first deploy. Not linked yet
-   - [x] The `demo` job in `build.yml` (not yet run)
-   - [ ] A trial of it: push the branch, run the workflow on it by hand. It
-     stops before the deploy, and publishes only an image with the commit's tag
-   - [x] The ops entry, committed there on a branch; its dry run creates the
-     Worker and the hostname and changes nothing else
-   - [ ] Push the ops entry
-   - [ ] The deploy token. It can only be made once the Worker exists: an
-     account-owned token, scope "Specified Workers" → `farmslicer-demo`, role
-     Editor. Then the `demo` environment here, `master` only, with
-     `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+   - [x] The `demo` job in `build.yml`
+   - [x] A trial of it, run by hand on the branch: run 53116179990, 50 min,
+     passed. It stops before the deploy, and publishes only an image with the
+     commit's tag
+   - [x] The ops entry: the Worker and demo.farmslicer.com exist
+   - [x] The deploy token: account-owned, scope "Specified Workers" →
+     `farmslicer-demo`, role Editor, no expiry. In the `demo` environment here,
+     `master` only, as `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+     Another Worker refuses it (403)
    - [ ] Merge to `master`, which also ships the app
 7. [ ] `SITE.demoLive` on farmslicer.com (`app/site.ts`), and "(coming soon)"
    out of this repo's README. The texts are reviewed
@@ -179,6 +181,8 @@ Testing in a container like GitHub's runner (4 cores, no graphics card):
 
 - Firefox on Linux has no WebGL without a display ("AllowWebgl2:false"):
   `xvfb-run -a`.
+- Drawing is slow there: two slices side by side take 12 to 29 s on 2 cores,
+  so the tests that draw have long limits.
 - Firefox counts the computer's threads, not the ones it may use, so limiting
   cores doesn't hide the bug above there as it does in Chromium.
 

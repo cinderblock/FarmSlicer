@@ -152,6 +152,7 @@ test("clearing the bed sends the next plate from the queue", async ({ page }) =>
 });
 
 test("two slices of a model, side by side", async ({ page }) => {
+  test.setTimeout(120_000);
   await open(page);
   const [job] = await mine(page, "3DBenchy");
   await page.goto(`/jobs/${job.id}`);
@@ -159,7 +160,8 @@ test("two slices of a model, side by side", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: `Other slices of ${job.model_name}` })).toBeVisible();
   await dialog.locator(".compare-pick").first().click();
-  await expect(page.getByRole("button", { name: "Stop comparing" }).first()).toBeVisible();
+  // Comes once both slices are read and drawn: 13 s on 4 cores without a graphics card.
+  await expect(page.getByRole("button", { name: "Stop comparing" }).first()).toBeVisible({ timeout: 60_000 });
 });
 
 test("a model is sliced here, and the result is a job", async ({ page }) => {
