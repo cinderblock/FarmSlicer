@@ -487,13 +487,14 @@ const height = (p: ParsedGcode) => p.info.bounds?.max[2] ?? 0;
 
 function Numbers({ pa, pb }: { pa: ParsedGcode; pb: ParsedGcode }) {
   const rows = useMemo(() => {
-    // `cost`: more is worse (coloured).
+    // `cost`: more is worse (coloured). Units go with the names: the panel
+    // is narrow.
     const out: { label: string; a: number | null; b: number | null; fmt: (v: number) => string; sub?: boolean; cost?: boolean }[] = [
       { label: "Print time", a: pa.info.totalTime, b: pb.info.totalTime, fmt: formatSeconds, cost: true },
-      { label: "Filament", a: grams(pa), b: grams(pb), fmt: (v) => `${v.toFixed(1)} g`, cost: true },
-      { label: "Filament length", a: metres(pa), b: metres(pb), fmt: (v) => `${v.toFixed(2)} m`, cost: true },
+      { label: "Filament (g)", a: grams(pa), b: grams(pb), fmt: (v) => v.toFixed(1), cost: true },
+      { label: "Filament (m)", a: metres(pa), b: metres(pb), fmt: (v) => v.toFixed(2), cost: true },
       { label: "Layers", a: pa.layers.count, b: pb.layers.count, fmt: (v) => String(v) },
-      { label: "Height", a: height(pa), b: height(pb), fmt: (v) => `${v.toFixed(2)} mm` },
+      { label: "Height (mm)", a: height(pa), b: height(pb), fmt: (v) => v.toFixed(2) },
     ];
     const fa = featureTimes(pa);
     const fb = featureTimes(pb);

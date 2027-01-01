@@ -7081,6 +7081,11 @@ a.btn-sm {
   padding: 0;
 }
 
+.modal > .search-field {
+  flex: none;
+  max-width: none;
+}
+
 .compare-pick {
   display: flex;
   align-items: center;
