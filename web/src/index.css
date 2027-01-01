@@ -5658,7 +5658,7 @@ a.btn-sm {
   text-align: center;
 }
 
-/* Over the view: the layer, "Camera view", a notice. What doesn't fit next
+/* Over the view: the layer, "Camera angle", a notice. What doesn't fit next
    to the layer goes under it, clear of the layer slider. */
 .gp-top {
   position: absolute;

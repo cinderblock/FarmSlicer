@@ -346,7 +346,7 @@ function PreviewView({ parsed, parseMs, bed, filamentColors, showStats, classNam
           )}
           {printerCamera && (
             <button className="btn-sm gp-from-camera" aria-pressed={fromCamera} onClick={() => setFromCamera((v) => !v)}>
-              <Icon name="camera" /> Camera view
+              <Icon name="camera" /> Camera angle
             </button>
           )}
           {mode === "lines" && (

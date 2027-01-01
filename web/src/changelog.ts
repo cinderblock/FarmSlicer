@@ -27,7 +27,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     highlights: [
       "Every job's page now has a Compare with… button. Pick another job to see which settings differ, the time and filament each takes, and the layers overlaid or side by side. Other slices of the same model come first in the list.",
     ],
-    fixes: "Slicing no longer gets stuck at 5% on computers with more than 16 processor threads, pages update again on slow connections, settings don't show through the Slice button, and the 3D preview hides Camera view for printers without a camera.",
+    fixes: "Slicing no longer gets stuck at 5% on computers with more than 16 processor threads, pages update again on slow connections, settings don't show through the Slice button, and the 3D preview's Camera view button is now called Camera angle and is hidden for printers without a camera.",
   },
   {
     id: "2026-12-29",
@@ -197,7 +197,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Go back in time, and compare a print with its model",
     highlights: [
       "A print's live camera and its recording now share one player. Open a print and click Video. On a Bambu printer, drag the time bar back to see what happened earlier. The live view stays in the corner. Click it to go back to live.",
-      "On the X1 Carbon and H2D, you can compare a print with its model. Click Compare in the player, then drag the divider to slide between the video and the model at the same layer and camera angle. It works live, in the recording, and in the timelapse. In the 3D preview, click Camera view to see the model from where the printer's camera sits.",
+      "On the X1 Carbon and H2D, you can compare a print with its model. Click Compare in the player, then drag the divider to slide between the video and the model at the same layer and camera angle. It works live, in the recording, and in the timelapse. In the 3D preview, click Camera angle to see the model from where the printer's camera sits.",
     ],
   },
   {

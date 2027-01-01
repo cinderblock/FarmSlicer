@@ -26,7 +26,8 @@ without installing anything or owning a printer. Asked by the maintainer on
   server's answers and shares its code. Yes to the trial run, the ops push and
   the merge to `master`.
 - 2027-01-01, on a prototype of the pencil cameras: **"yes, build it and push it
-  live"**, and no "Camera view" button for a printer without a camera.
+  live"**, and no "Camera view" button for a printer without a camera. That
+  button is "Camera angle" since: "view" sounded like it opens the video.
 
 ## Design
 
