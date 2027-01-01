@@ -118,7 +118,7 @@ isn't faked.
 5. [x] Playwright, against the built demo: each page opens with no 501 and
    no console error; follow, pause and stop the print; send a plate; compare;
    slice; download
-6. [ ] Hosting (staged for approval), then the first deploy. Not linked yet
+6. [x] Hosting, and the first deploy
    - [x] The `demo` job in `build.yml`
    - [x] A trial of it, run by hand on the branch: run 53116179990, 50 min,
      passed. It stops before the deploy, and publishes only an image with the
@@ -128,9 +128,10 @@ isn't faked.
      `farmslicer-demo`, role Editor, no expiry. In the `demo` environment here,
      `master` only, as `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
      Another Worker refuses it (403)
-   - [ ] Merge to `master`, which also ships the app
-7. [ ] `SITE.demoLive` on farmslicer.com (`app/site.ts`), and "(coming soon)"
-   out of this repo's README. The texts are reviewed
+   - [x] Merged to `master` (822a661), which also ships the app. Run 53122128463
+     deployed it and passed its tests against the live one
+7. [x] "Try the demo" on farmslicer.com, and "(coming soon)" out of this repo's
+   README
 
 Later, maybe: the Slice page opening with a sliced model and its versions in
 the history.

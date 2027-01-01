@@ -1,7 +1,7 @@
 # FarmSlicer
 
 **[farmslicer.com](https://farmslicer.com)** · demo at
-[demo.farmslicer.com](https://demo.farmslicer.com) (coming soon)
+[demo.farmslicer.com](https://demo.farmslicer.com)
 
 FarmSlicer™ is a web-first, headless slicing service for a small 3D print farm. Upload a model,
 pick a printer and OrcaSlicer profiles, get G-code. The slicer is
