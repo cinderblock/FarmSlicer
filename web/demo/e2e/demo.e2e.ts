@@ -1,10 +1,12 @@
 // The built demo in a real browser: `bun run test:demo` (web/demo/README.md).
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 /** What the demo says no to on purpose; the browser logs it all the same. */
 const EXPECTED = [/\/api\/shares\?/];
 /** Firefox's word for a live stream (/api/printers/events) ending with its page. */
 const LEFT = /Failed to load ‘’. A ServiceWorker intercepted the request/;
+/** Playwright's own code in Firefox, when the test leaves a page whose worker was still loading something. */
+const CUT_OFF = /NS_BINDING_ABORTED.*chrome:\/\/juggler\//;
 
 const test = base.extend<{ page: Page }>({
   page: async ({ page }, run) => {
@@ -12,7 +14,7 @@ const test = base.extend<{ page: Page }>({
     page.on("pageerror", (e) => wrong.push(`uncaught: ${e.message}`));
     page.on("console", (m) => {
       if (m.type() !== "error") return;
-      if (EXPECTED.some((x) => x.test(m.location().url)) || LEFT.test(m.text())) return;
+      if (EXPECTED.some((x) => x.test(m.location().url)) || LEFT.test(m.text()) || CUT_OFF.test(m.text())) return;
       wrong.push(`console: ${m.text()} (${m.location().url})`);
     });
     page.on("response", (r) => {
@@ -90,6 +92,30 @@ test("two printers are printing when it opens", async ({ page }) => {
   await expect(card(page, "X1C Left")).toContainText(/3[5-7]\s*%/);
   await expect(card(page, "Voron")).toContainText("3DBenchy");
   await expect(card(page, "A1 mini")).toContainText("Offline");
+});
+
+test("the cameras show what the printers do", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit" && process.platform !== "darwin", "only Apple's WebKit has WebGL in workers");
+  // Drawn without a graphics card in CI.
+  test.setTimeout(150_000);
+  await open(page);
+  // A picture that came, and how wide it is.
+  const width = (at: Locator) => at.evaluate((img: HTMLImageElement) => img.naturalWidth);
+  for (const name of ["X1C Left", "X1C Right", "Voron"]) {
+    // A card out of sight has no picture yet.
+    await card(page, name).scrollIntoViewIfNeeded();
+    const preview = card(page, name).getByRole("img", { name: `${name} camera` });
+    await expect(preview, name).toBeVisible({ timeout: 60_000 });
+    await expect.poll(() => width(preview), { message: name, timeout: 60_000 }).toBeGreaterThan(400);
+  }
+  for (const name of ["MK4S", "A1 mini"]) await expect(card(page, name).getByRole("button", { name: "live camera" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Open X1C Left live camera" }).click();
+  const live = page.getByRole("dialog").getByRole("img", { name: "X1C Left camera" });
+  await expect.poll(() => width(live), { timeout: 60_000 }).toBeGreaterThan(600);
+  // It moves.
+  const first = await live.getAttribute("src");
+  await expect.poll(() => live.getAttribute("src"), { timeout: 30_000 }).not.toBe(first);
 });
 
 test("a print can be followed, paused, resumed and stopped", async ({ page }) => {

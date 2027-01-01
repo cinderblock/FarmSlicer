@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { CHANGELOG } from "../../src/changelog";
 import { registerServiceWorker } from "../../src/serviceWorker";
 import { markSeen } from "../../src/whatsNew";
+import { drawCameras } from "./camera/socket";
 import { Strip, Trouble } from "./Strip";
 import "./demo.css";
 
@@ -38,6 +39,7 @@ export async function startDemo(): Promise<void> {
     // Nothing would answer the app.
     return new Promise(() => {});
   }
+  drawCameras();
   root.render(
     <StrictMode>
       <Strip />

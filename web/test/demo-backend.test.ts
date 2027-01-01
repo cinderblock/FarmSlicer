@@ -135,6 +135,32 @@ describe.skipIf(!ready)("the demo's backend", () => {
     expect((await get("/api/queue")).printers.find((p: Any) => p.printer_id === id).busy).toBeNull();
   });
 
+  test("the cameras see what's on the beds", async () => {
+    const see = (name: string) => get(`/api/demo/cameras/${printer(name).id}`);
+    const left = await see("X1C Left");
+    const { job_id, filament_colors } = was(`/api/prints/${recording.running[0].print}`);
+    expect(left).toMatchObject({ name: "X1C Left", model: "Bambu Lab X1 Carbon", print: { id: recording.running[0].print, phase: "printing" } });
+    expect(left.print.gcode).toContain(job_id);
+    expect(left.print.colors[0]).toBe(JSON.parse(filament_colors)[0].slice(0, 7).toLowerCase());
+    const { seconds } = recording.timelines[job_id];
+    expect(left.print.seconds / seconds).toBeCloseTo(0.35);
+    later(10);
+    expect((await see("X1C Left")).print.seconds).toBeCloseTo(left.print.seconds + 10 * left.print.pace);
+    expect((await see("X1C Right")).print).toBeNull();
+
+    await post(`/api/prints/${recording.running[0].print}/control`, { action: "stop" });
+    // It's still there until somebody takes it off.
+    expect((await see("X1C Left")).print).toMatchObject({ phase: "cancelled", pace: 0 });
+    later(5);
+    await post(`/api/printers/${printer("X1C Left").id}/bed-clear`);
+    expect((await see("X1C Left")).print).toBeNull();
+  });
+
+  test("printers have a camera if they had one, unless they're off", async () => {
+    const has = (await get("/api/printers")).filter((p: Any) => p.capabilities.camera).map((p: Any) => p.name);
+    expect(has).toEqual(["Voron", "X1C Left", "X1C Right"]);
+  });
+
   test("clearing the bed sends the next plate from the queue", async () => {
     const mk4s = printer("MK4S").id;
     const row = async () => (await get("/api/queue")).printers.find((p: Any) => p.printer_id === mk4s);

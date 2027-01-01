@@ -28,14 +28,29 @@ Why it's made this way: [plans/demo.md](../../plans/demo.md).
     with other data, or when asked ("Start over").
 - **`page/`** shows the strip across the top, and waits for the worker before
   starting the app.
+- **`page/camera/`** draws what the printers' cameras would see, in pencil. A
+  service worker can't answer a WebSocket, which is how the app gets a camera's
+  pictures, so `socket.ts` puts itself in front of `WebSocket` for those
+  addresses. Behind it, a Web Worker asks the service worker what's on the bed
+  (`GET /api/demo/cameras/{id}`, `worker/cameras.ts`) and sends JPEGs, as a
+  printer with a simple webcam does, so the app doesn't know.
+  - `pose.ts` places the head and the bed by the print's own G-code.
+    `chambers.ts` has the insides of an X1 Carbon, seen from its real camera's
+    place and through its lens (`src/printerCameras.ts`), so the 3D model still
+    lines up with it, and of a Voron, whose camera's place is made up.
+  - `easel.ts` draws in two passes: what's where (`solids.ts`, `print.ts`), then
+    the pencil (`pencil.ts`).
+  - `turns.ts` decides who gets the next picture: one at a time with a rest
+    after each, smaller ones where drawing is slow, and none for a page nobody
+    sees or a preview in which nothing moves.
 - **`vite.ts`** is the build (`vite build --mode demo`). The normal build fails
   if any of this folder's code ends up in it.
 
 What it can't do is refused in words (a 501 with a message the app shows):
-slicing on the server, uploads, changing projects, accounts, sharing. Cameras
-aren't there at all: their pictures come over WebSockets, which a service
-worker can't answer. An `/api` read without an answer gets a 501, logs a
-console error, and fails the browser tests.
+slicing on the server, uploads, changing projects, accounts, sharing. Nothing
+records the cameras, so there are no recordings or timelapses. An `/api` read
+without an answer gets a 501, logs a console error, and fails the browser
+tests.
 
 ## Build and run it
 
@@ -61,15 +76,17 @@ else.
 
 ## Tests
 
-- `web/test/demo-*.test.ts` (`bun test` in `web/`): the clock, and the
-  backend's answers against the real server's, route by route. Skipped without
-  a recording.
+- `web/test/demo-*.test.ts` (`bun test` in `web/`): the clock, where the
+  cameras' drawings have things, and the backend's answers against the real
+  server's, route by route. That last one is skipped without a recording.
 - `e2e/` (`bun run test` in `web/demo/`): the built demo in Chromium, Firefox,
   and WebKit, served as Cloudflare does. With
   `DEMO_URL=https://demo.farmslicer.com` it tests the live one. Without a
   graphics card the slicing test takes a minute or more, nearly all of it
   drawing, and Firefox on Linux needs a display to draw at all (`xvfb-run -a`).
   Playwright's WebKit for Windows crashes in it.
+  The cameras need WebGL in a Web Worker: Safari has it since 17, WebKit for
+  Linux doesn't, so their test is skipped there.
 
 ## Hosting
 

@@ -39,7 +39,8 @@ export interface Run {
 /** Bambu's speed levels: silent, standard, sport, ludicrous. */
 const LEVELS = [1, 0.5, 1, 1.24, 1.66];
 
-const speed = (run: Run) => run.pace * (LEVELS[run.level] ?? 1) * (run.percent / 100);
+/** Seconds of the print per second. */
+export const speed = (run: Run) => run.pace * (LEVELS[run.level] ?? 1) * (run.percent / 100);
 
 export type Phase = "uploading" | "starting" | "printing" | "paused" | "finished" | "cancelled";
 

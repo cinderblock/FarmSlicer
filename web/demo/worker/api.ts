@@ -1,6 +1,7 @@
 // The demo's backend: every request the web app makes, answered here. What
 // has no handler gets the recorded answer, if there is one, for reading;
 // changes the demo doesn't do are refused in words.
+import { cameraRoutes } from "./cameras";
 import type { Farm, Labels } from "./farm";
 import { CoreError } from "./core";
 import { fileRoutes } from "./files";
@@ -114,7 +115,7 @@ const otherRoutes: Routes = {
   },
 };
 
-const route = router(jobRoutes, fileRoutes, printRoutes, projectRoutes, labelRoutes, profileRoutes, otherRoutes);
+const route = router(jobRoutes, fileRoutes, printRoutes, projectRoutes, labelRoutes, profileRoutes, cameraRoutes, otherRoutes);
 
 export async function answer(farm: Farm, request: Request, now: number): Promise<Response> {
   const { pathname, search } = new URL(request.url);

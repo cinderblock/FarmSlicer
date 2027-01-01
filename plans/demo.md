@@ -25,6 +25,8 @@ without installing anything or owning a printer. Asked by the maintainer on
 - 2027-01-01: **it stays in this repo**, not one of its own: it follows the
   server's answers and shares its code. Yes to the trial run, the ops push and
   the merge to `master`.
+- 2027-01-01, on a prototype of the pencil cameras: **"yes, build it and push it
+  live"**, and no "Camera view" button for a printer without a camera.
 
 ## Design
 
@@ -41,7 +43,7 @@ How it's put together, and how to build it: [web/demo/README.md](../web/demo/REA
    `public/sw.js` (one worker per scope), so the demo has no push
    notifications. It answers `fetch`, `<img>`, worker requests and
    `EventSource`, so no page of the app has to know. It can't answer
-   WebSockets, so the demo has no cameras. Not Mock Service Worker, as first
+   WebSockets: for the cameras, see 10. Not Mock Service Worker, as first
    planned: see Findings.
 3. **Recorded data, not hand-written data**: `web/demo/record/`, built on
    `tests/lib.mjs`, starts the image with its own empty volume, makes the
@@ -82,6 +84,12 @@ How it's put together, and how to build it: [web/demo/README.md](../web/demo/REA
    make is refused in words. Pages the demo leaves out (accounts, roles,
    integrations) are out of its menu: the demo's person doesn't have those
    permissions.
+
+10. **The cameras are drawn, in pencil**: what each printer's own camera would
+    see, from the print's G-code, where the printer is in it, and the real
+    camera's place and lens. Nobody takes a drawing for a real printer's video,
+    and nothing has to be filmed. The X1 Carbons and the Voron have one. The
+    app gets the pictures as it does a webcam's.
 
 ### Slicing in the demo
 
@@ -132,6 +140,10 @@ isn't faked.
      deployed it and passed its tests against the live one
 7. [x] "Try the demo" on farmslicer.com, and "(coming soon)" out of this repo's
    README
+8. [ ] The pencil cameras (`web/demo/page/camera/`)
+   - [x] The drawing, the stand-in for the WebSocket, and tests
+   - [x] In the app itself: "Camera view" only for printers that have a camera
+   - [ ] On `master`, deployed, and looked at live
 
 Later, maybe: the Slice page opening with a sliced model and its versions in
 the history.
@@ -144,6 +156,15 @@ Done before: "Source code" is linked on every page (AGPL section 13).
 
 - The server has 191 routes. The pages the demo needs (printers, jobs,
   prints, queue, projects, slice) use a fraction of them.
+- Drawing a camera's picture (1320×810, Intel laptop graphics, 2027-01-01): 74
+  ms, of which 42 are the browser making a JPEG, 16 the solids, and 15 the
+  pencil. The live view runs at about 9 a second, and a preview takes 37 ms.
+  The first picture takes almost a second more, for the graphics card's
+  programs.
+- The cameras need WebGL in a Web Worker. Playwright's WebKit for Linux has none
+  (`getContext("webgl2")` is null there), and the cards say "The demo can't show
+  this printer's camera in this browser." Safari has it since 17, by MDN's
+  tables and WebKit's own build settings; not tried on a real one.
 - There's no API client to swap: pages call `fetch` directly, G-code is read
   in a worker, thumbnails are `<img>`, status is an `EventSource` and cameras
   a `WebSocket`. Hence a service worker, not a fake client.

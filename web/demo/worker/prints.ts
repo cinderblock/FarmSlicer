@@ -56,11 +56,16 @@ function busyReason(farm: Farm, printer: OnFarm, now: number): string | null {
   return null;
 }
 
-/** src/dispatch.rs `view`. */
-function dispatchOf(farm: Farm, { row, dispatch }: OnFarm) {
+/** Somebody has cleared its bed since its last print. */
+export function bedCleared(farm: Farm, { row, dispatch }: OnFarm): boolean {
   const last = farm.printList().find((p) => p.printer_id === row.id);
-  const cleared = !!dispatch.bed_clear_at && (!last?.finished_at || dispatch.bed_clear_at >= last.finished_at);
-  return { ...dispatch, waiting_for: dispatch.send_mode === "confirm" && !cleared ? "bed" : null };
+  return !!dispatch.bed_clear_at && (!last?.finished_at || dispatch.bed_clear_at >= last.finished_at);
+}
+
+/** src/dispatch.rs `view`. */
+function dispatchOf(farm: Farm, printer: OnFarm) {
+  const { dispatch } = printer;
+  return { ...dispatch, waiting_for: dispatch.send_mode === "confirm" && !bedCleared(farm, printer) ? "bed" : null };
 }
 
 /** The printer free to heat, or why it isn't. */

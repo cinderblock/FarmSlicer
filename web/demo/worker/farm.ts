@@ -298,9 +298,9 @@ export class Farm {
       const status = statuses.find((s) => s.printer_id === row.id);
       if (!status) throw new Error(`${row.name} has no status`);
       const { waiting_for: _, ...dispatch } = row.dispatch;
-      // No cameras: their pictures come over WebSockets, which a service
-      // worker can't answer.
-      row.capabilities = { ...row.capabilities, camera: false, recordings: false };
+      // Its camera's pictures are drawn in the page (cameras.ts). Nothing
+      // records them, and a printer that's off has none.
+      row.capabilities = { ...row.capabilities, camera: row.capabilities.camera && status.online, recordings: false };
       this.printers.put(row.id, { row, dispatch, idle: withNothingOn(status), run: null, heat: cold(now) });
     }
     for (const { print, printer } of this.recording.running) {
