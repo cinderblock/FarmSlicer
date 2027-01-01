@@ -162,6 +162,26 @@ Done before: "Source code" is linked on every page (AGPL section 13).
 - The same answers as the server's: `web/test/demo-backend.test.ts` compares
   them route by route with the recording.
 
+Bugs in the app itself that the demo's browser tests found, fixed here:
+
+- **A page slower than its poll never changed.** `useJson` dropped every
+  answer that came after the next poll had started, so a slow page showed its
+  first answer for good.
+- **Slicing in the browser hung at "5% · Slicing" on any computer with more
+  than 16 threads**, in every browser. libslic3r waits at its first parallel
+  step for as many threads as the computer has
+  (`name_tbb_thread_pool_threads_set_locale`), and the engine allows 16.
+  Measured on a 24-thread computer: limited to 4, 12, 15, or 16 threads it
+  finishes, with all 24 it never does. The engine now slices in an arena of
+  its own size, and finishes there in about 5 s.
+
+Testing in a container like GitHub's runner (4 cores, no graphics card):
+
+- Firefox on Linux has no WebGL without a display ("AllowWebgl2:false"):
+  `xvfb-run -a`.
+- Firefox counts the computer's threads, not the ones it may use, so limiting
+  cores doesn't hide the bug above there as it does in Chromium.
+
 ## The alternatives
 
 - **The real server in a container**, visitors as guests, `tests/fake-*`

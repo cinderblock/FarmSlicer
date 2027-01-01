@@ -376,9 +376,16 @@ struct StartArgs {
 void* slice_thread_main(void* p)
 {
     auto* a = static_cast<StartArgs*>(p);
-    const int rc = do_slice(a->model_name.c_str(), a->model, a->model_len,
-                            a->config_json.data(), int(a->config_json.size()),
-                            a->out_gcode, a->out_gcode_len, a->out_report);
+    // An arena of our own size. libslic3r first waits until as many threads
+    // have checked in as the arena holds (name_tbb_thread_pool_threads_set_locale),
+    // and the default arena holds the computer's: with more than our cap of 16,
+    // the rest never came and the slice hung.
+    tbb::task_arena arena(engine_threads());
+    const int rc = arena.execute([&] {
+        return do_slice(a->model_name.c_str(), a->model, a->model_len,
+                        a->config_json.data(), int(a->config_json.size()),
+                        a->out_gcode, a->out_gcode_len, a->out_report);
+    });
     __atomic_store_n(&a->state[1], rc, __ATOMIC_SEQ_CST);
     __atomic_store_n(&a->state[0], 1, __ATOMIC_SEQ_CST);
     emscripten_futex_wake(&a->state[0], INT_MAX);

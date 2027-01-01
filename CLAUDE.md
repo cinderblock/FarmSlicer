@@ -152,8 +152,8 @@ newest release; `:latest` follows master, and production follows `:latest`.
 ## Known Issues
 
 Each folder's `CLAUDE.md` has its own: untested printers and the G-code check's
-limits in `src/`, the libslic3r workarounds in `cxx/`, and the `mt` engine, which
-works in browsers but not in Node (so CI smoke-tests `st` only), in `wasm/`.
+limits in `src/`, the libslic3r workarounds in `cxx/`, and the `mt` engine's
+threads in `wasm/`.
 
 ## Key Conventions
 

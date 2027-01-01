@@ -3,7 +3,7 @@
 //
 //   node wasm/test/smoke.mjs [--engine web/public/wasm] [--variant st|mt]
 //                            [--model path.stl] [--config merged.json] [--out out.gcode]
-//                            [--plate] [--plates] [--package] [--live]
+//                            [--plate] [--plates] [--package] [--live] [--threads N]
 //
 // With no --model it slices a generated 20 mm cube with libslic3r's defaults
 // (an empty config), which exercises load → place → slice → export. Exit code
@@ -25,6 +25,10 @@
 // cxx/live_geometry.hpp); fails unless every part's outlines, walls and
 // infill came, with layers and points. --live-out <file> also writes them
 // as GET /api/jobs/{id}/live streams them.
+//
+// --threads: how many the mt engine may use (default: the computer's, at
+// most 16). Fewer than the computer has is the case that used to hang, so
+// run it under a timeout.
 import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -71,6 +75,7 @@ const m = await factory({
   mainScriptUrlOrBlob: js,
   fsProgress: (pct, msg) => process.stderr.write(`  ${String(pct).padStart(3)}% ${msg}\n`),
   ...(args.live ? { fsLive: (bytes) => frames.push(bytes) } : {}),
+  ...(args.threads ? { fsThreads: Number(args.threads) } : {}),
   print: (l) => console.log("[engine]", l),
   printErr: (l) => console.error("[engine]", l),
 });

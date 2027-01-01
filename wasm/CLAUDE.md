@@ -20,10 +20,10 @@ profiles dir without a server (one filament; a multi-filament config comes from
   requires ... G92 E0").
 - The `mt` variant needs cross-origin isolation (COOP/COEP; the server and
   `vite dev` both send them) and a secure context.
-- `mt` works in Chrome (verified end to end), but `fs_slice_start` never
-  completes under Node 22 (`smoke.mjs --variant mt` times out) and the
-  synchronous path aborts there: Node's pthread/worker semantics differ from
-  the browser's. CI smoke-tests `st` only.
+- `mt` slices in an arena of `engine_threads()` (at most 16). Without it
+  libslic3r waits at its first parallel step for as many threads as the
+  computer has, so it hung at "Slicing" for good on anything with more than 16.
+  `smoke.mjs --variant mt --threads 2` is that case on any computer.
 - Bumping the OrcaSlicer submodule: check that the patch still applies with
   `git -C extern/OrcaSlicer apply --check wasm/patches/orca-wasm.patch`.
 - `fs_version` reports what an engine supports, and the worker refuses what an
