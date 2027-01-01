@@ -280,7 +280,6 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
-      packages: read
     # Holds the deploy token, for master only.
     environment: ${{ github.ref == 'refs/heads/master' && 'demo' || '' }}
     steps:

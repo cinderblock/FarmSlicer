@@ -117,9 +117,18 @@ isn't faked.
    slice; download
 6. [ ] Hosting (staged for approval), then the first deploy. Not linked yet
    - [x] The `demo` job in `build.yml` (not yet run)
-   - [ ] The ops entry, the `demo` environment, and the deploy token
-7. [ ] Review of the texts, then `SITE.demoLive` on farmslicer.com
-   (`app/site.ts`)
+   - [ ] A trial of it: push the branch, run the workflow on it by hand. It
+     stops before the deploy, and publishes only an image with the commit's tag
+   - [x] The ops entry, committed there on a branch; its dry run creates the
+     Worker and the hostname and changes nothing else
+   - [ ] Push the ops entry
+   - [ ] The deploy token. It can only be made once the Worker exists: an
+     account-owned token, scope "Specified Workers" → `farmslicer-demo`, role
+     Editor. Then the `demo` environment here, `master` only, with
+     `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+   - [ ] Merge to `master`, which also ships the app
+7. [ ] `SITE.demoLive` on farmslicer.com (`app/site.ts`), and "(coming soon)"
+   out of this repo's README. The texts are reviewed
 
 Later, maybe: the Slice page opening with a sliced model and its versions in
 the history.
