@@ -2076,6 +2076,13 @@ a.card:hover {
     0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
+/* Faded, but not see-through: settings scroll behind it. */
+.settings-panel > .slice-button:disabled {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 50%, var(--bg-card));
+  border-color: transparent;
+}
+
 .settings-panel > :last-child {
   margin-bottom: 1rem;
 }
