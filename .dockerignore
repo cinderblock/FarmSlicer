@@ -9,6 +9,8 @@ dist
 data
 web/node_modules
 web/dist
+web/demo/recording
+web/demo/node_modules
 THIRD-PARTY-NOTICES.txt
 plans
 issues

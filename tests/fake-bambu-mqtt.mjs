@@ -44,7 +44,7 @@ function selfSignedCert() {
 }
 
 /** `push(report)` changes what the printer says. */
-export async function startFakeBambuMqtt(serial, initialReport) {
+export async function startFakeBambuMqtt(serial, initialReport, listenOn = 0) {
   const { key, cert } = selfSignedCert();
   let report = initialReport;
   const sockets = new Set();
@@ -92,7 +92,7 @@ export async function startFakeBambuMqtt(serial, initialReport) {
       }
     });
   });
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await new Promise((resolve) => server.listen(listenOn, "127.0.0.1", resolve));
   const { port } = server.address();
   return {
     address: `127.0.0.1:${port}`,

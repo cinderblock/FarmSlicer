@@ -61,3 +61,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 /wasm/toolchain/logs-mt
 /wasm/toolchain/*.log
 /web/public/wasm/
+
+# The demo recording: made by web/demo/record/record.sh
+/web/demo/recording/
+/web/demo/.wrangler/
