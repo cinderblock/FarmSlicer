@@ -25,7 +25,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-31",
     title: "Compare any two jobs",
     highlights: [
-      "A job's page has a new button, Compare with…, that puts another job's slice next to it: what settings differ, the time and filament each takes, and the layers overlaid or side by side. Other slices of the same model come first in the list.",
+      "Every job's page now has a Compare with… button. Pick another job to see which settings differ, the time and filament each takes, and the layers overlaid or side by side. Other slices of the same model come first in the list.",
     ],
   },
   {

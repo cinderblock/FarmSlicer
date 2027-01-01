@@ -223,7 +223,7 @@ describe.skipIf(!ready)("the demo's backend", () => {
   test("what it doesn't do is refused in words", async () => {
     const res = await ask("POST", "/api/projects", { name: "x" });
     expect(res.status).toBe(501);
-    expect(((await res.json()) as Any).error).toStartWith("The demo doesn't do this.");
+    expect(((await res.json()) as Any).error).toStartWith("This isn't available in the demo.");
   });
 
   test("it starts over a day later, or when asked", async () => {

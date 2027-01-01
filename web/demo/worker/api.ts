@@ -126,7 +126,7 @@ export async function answer(farm: Farm, request: Request, now: number): Promise
     const recorded = farm.recorded(pathname + search);
     if (recorded !== undefined) return Response.json(recorded);
     console.error(`The demo has no answer for ${pathname}${search}`);
-    throw new Refusal(501, "The demo doesn't have this.");
+    throw new Refusal(501, NOT_HERE);
   } catch (e) {
     if (e instanceof Refusal) return refused(e);
     if (e instanceof CoreError) return refused(new Refusal(400, e.message));

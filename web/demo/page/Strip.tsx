@@ -36,7 +36,7 @@ export function Strip() {
   return (
     <aside className="demo-strip" ref={strip} aria-label="About this demo">
       <p>
-        <strong>Demo</strong> The printers are simulated, and prints you send finish in about a minute. Everything stays in this browser.
+        <strong>Demo</strong> Simulated printers, all in your browser. Try anything: prints you send finish in about a minute.
       </p>
       <div className="demo-strip-actions">
         {error && <span className="printer-error">{error}</span>}
@@ -68,8 +68,8 @@ export function Trouble() {
     <main className="demo-trouble">
       <h1>The demo can’t run here</h1>
       <p>
-        The demo runs its server inside your browser, as a service worker, and this browser doesn’t allow one here. Private windows often
-        block them. Try a normal window, or a current Chrome, Edge, Firefox or Safari.
+        The demo runs inside your browser, with a feature (service workers) that’s blocked here. Private and incognito windows often block it.
+        Try a normal window, or a current Chrome, Edge, Firefox, or Safari.
       </p>
       <p>
         <button onClick={() => location.reload()}>Try again</button> <a href="https://farmslicer.com/">Back to farmslicer.com</a>

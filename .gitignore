@@ -65,3 +65,4 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # The demo recording: made by web/demo/record/record.sh
 /web/demo/recording/
 /web/demo/.wrangler/
+/web/demo/.cloudflare/

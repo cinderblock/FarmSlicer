@@ -17,8 +17,8 @@ Why it's made this way: [plans/demo.md](../../plans/demo.md).
 - **`worker/`** is the backend, `/sw.js` in place of the app's own service
   worker. It starts from the recording, with every date moved to now, and keeps
   what the visitor changes in IndexedDB (`farmslicer-demo`).
-  - `clock.ts`: a printer is a clock. Its layer, temperatures and place in the
-    file are worked out from when the print began, so a reload, a second tab or
+  - `clock.ts`: a printer is a clock. Its layer, temperatures, and place in the
+    file are worked out from when the print began, so a reload, a second tab, or
     a stopped worker loses nothing. The two prints under way go at a real
     printer's pace; what the visitor sends takes a bit over a minute.
   - `core.ts` runs `crates/demo`, the server's own Rust (`crates/core`) as
@@ -26,20 +26,20 @@ Why it's made this way: [plans/demo.md](../../plans/demo.md).
     suits a printer. None of that is written twice.
   - It starts over a day after the first visit, when a new demo is deployed
     with other data, or when asked ("Start over").
-- **`page/`** is the strip across the top, and waiting for the worker before
-  the app starts.
+- **`page/`** shows the strip across the top, and waits for the worker before
+  starting the app.
 - **`vite.ts`** is the build (`vite build --mode demo`). The normal build fails
   if any of this folder's code ends up in it.
 
 What it can't do is refused in words (a 501 with a message the app shows):
 slicing on the server, uploads, changing projects, accounts, sharing. Cameras
 aren't there at all: their pictures come over WebSockets, which a service
-worker can't answer. An `/api` read nobody thought of is a 501 and a console
-error, and fails the browser tests.
+worker can't answer. An `/api` read without an answer gets a 501, logs a
+console error, and fails the browser tests.
 
 ## Build and run it
 
-From the repo root, with Docker, Bun and Rust:
+From the repo root, with Docker, Bun, Node, and Rust:
 
 ```sh
 # The slicing engine: from an image, or wasm/build.sh
@@ -61,18 +61,23 @@ else.
 
 ## Tests
 
-- `web/test/demo-*.test.ts` (`bun test`): the clock, and the backend's answers
-  against the real server's, route by route. Skipped without a recording.
-- `e2e/` (`bun run test` here): the built demo in Chromium, Firefox and WebKit,
-  served as Cloudflare does. `DEMO_URL=https://demo.farmslicer.com` tests the
-  live one. Without a graphics card the slicing test takes a minute or more,
-  nearly all of it drawing. Playwright's WebKit for Windows crashes in it.
+- `web/test/demo-*.test.ts` (`bun test` in `web/`): the clock, and the
+  backend's answers against the real server's, route by route. Skipped without
+  a recording.
+- `e2e/` (`bun run test` in `web/demo/`): the built demo in Chromium, Firefox,
+  and WebKit, served as Cloudflare does. With
+  `DEMO_URL=https://demo.farmslicer.com` it tests the live one. Without a
+  graphics card the slicing test takes a minute or more, nearly all of it
+  drawing. Playwright's WebKit for Windows crashes in it.
 
 ## Hosting
 
 A Cloudflare Worker with static assets only (`cloudflare.config.ts`), deployed
 by the `demo` job of `.github/workflows/build.yml` after each image built from
-`master`. `public/_headers` has what the app's own server sends.
+`master`. Its token and the account's ID are secrets of the `demo`
+environment, for `master` only; the token can edit this one Worker and nothing
+else, so the Worker and its hostname have to be there first.
+`public/_headers` has what the app's own server sends.
 
 ## Models
 

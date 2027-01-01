@@ -8,7 +8,7 @@ import { jobCost, layoutsOf, linesOf } from "./parts";
 import { itemNamed } from "./projects";
 
 /** What the demo can't do, and where it can be done. */
-export const NOT_HERE = "The demo doesn't do this. Run your own FarmSlicer to try it.";
+export const NOT_HERE = "This isn't available in the demo. Run your own FarmSlicer to use it.";
 
 const jobOf = (farm: Farm, id: string): Job => {
   const job = farm.jobs.get(id);

@@ -61,7 +61,7 @@ scope.addEventListener("fetch", (e) => {
       .then((f) => answer(f, e.request, Date.now()))
       .catch((err: unknown) => {
         console.error("The demo can't start", err);
-        return Response.json({ error: `The demo can't start: ${err instanceof Error ? err.message : String(err)}` }, { status: 503 });
+        return Response.json({ error: `The demo can't start. Try reloading the page. (${err instanceof Error ? err.message : String(err)})` }, { status: 503 });
       }),
   );
 });
