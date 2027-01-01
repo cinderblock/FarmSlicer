@@ -140,10 +140,10 @@ isn't faked.
      deployed it and passed its tests against the live one
 7. [x] "Try the demo" on farmslicer.com, and "(coming soon)" out of this repo's
    README
-8. [ ] The pencil cameras (`web/demo/page/camera/`)
+8. [x] The pencil cameras (`web/demo/page/camera/`)
    - [x] The drawing, the stand-in for the WebSocket, and tests
    - [x] In the app itself: "Camera view" only for printers that have a camera
-   - [ ] On `master`, deployed, and looked at live
+   - [x] On `master`, deployed, and looked at live (2027-01-01, `678c740`)
 
 Later, maybe: the Slice page opening with a sliced model and its versions in
 the history.
